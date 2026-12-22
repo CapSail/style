@@ -1,0 +1,267 @@
+// STYLE: touch, time, camera, replay, story and the empty room.
+{
+  const $ = i => document.getElementById(i), cv = $('c'), c = cv.getContext('2d'), V = Draw.V, cl = Sim.clamp, lerp = (a, b, t) => a + (b - a) * t;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let joy = 0, pain = 0; let S, draft, hist = [], film = [], mode = 'tale', chap = 0, free = false, seen, cmd, peek, run = null, rep = null, back = null, slow = 0, cam = { x: .4, y: 0, z: 1, ox: 0, oy: 0, k: 1, yaw: .16, pitch: .07, ty: .16, tp: .07 }, gsk = null, shake = 0, stop = 0, punch = 0, dpr = 1, shown = 0, flipT = 1, flipAt = { x: 0, y: 1 }, wake = 0, erupt = 0, holdGo = false, grab = null, dirty = false, dcap = 2, lag = 0, tool = null, after = null, lastTick = -1, custom = null, sc = 0, veil = 1, lite = false;
+  const YAW = .16, PITCH = .07, store = { get(k, d) { try { return JSON.parse(localStorage.getItem('style.' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('style.' + k, JSON.stringify(v)) } catch { } } };
+  seen = store.get('open', 0);
+  const LIMBS = ['hN', 'hF', 'tN', 'tF'], JOINTS = ['eN', 'eF', 'kN', 'kF'], HANDLES = [...LIMBS, ...JOINTS, 'pel', 'ch', 'hd', 'spin'];
+  const NAME = { hN: 'Right hand', hF: 'Left hand', tN: 'Right foot', tF: 'Left foot', eN: 'Right elbow', eF: 'Left elbow', kN: 'Right knee', kF: 'Left knee', pel: 'Hips', ch: 'Chest', hd: 'Head', spin: 'Turn' };
+
+  // ---- scenes ----
+  const SC = () => STORY[chap].scenes ? STORY[chap].scenes[sc] : STORY[chap];
+  function begin(i, words = true, k = 0) {
+    chap = i; sc = STORY[i].scenes ? Math.min(k, STORY[i].scenes.length - 1) : 0; free = false; tool = null; const q = SC(); let t; if (q.stage) t = Sim.stage(q); else { t = Sim.take(q.seed); t.world = q.world } setup(t); $('tools').hidden = true;
+    if (words) { talk(q.open, () => { veil = 1; pose() }, true) } else { veil = 1; pose() } store.set('at', i); store.set('sc', sc); if (i === 0) store.set('scmax', Math.max(sc, store.get('scmax', 0)));
+  }
+  function beginFree() {
+    free = true; custom = store.get('room', null) || { world: 0, items: [['light', 1, 2.1], ['dancer', 2.4, 0], ['dancer', 3.1, 0], ['light', 4.6, 2.5]] };
+    buildFree(); $('tools').hidden = false; pose();
+  }
+  const FP = ['high', 'guard', 'back', 'lunge', 'passe', 'kick'];
+  function buildFree(keep) {
+    const t = { marks: [], who: [], groups: 1e9, world: custom.world };
+    custom.items.forEach(([k, x, y], i) => addTo(t, k, x, y, i)); const old = keep && S; setup(t); if (old) { S.h = old.h; S.world = old.world; S.t = old.t; shown = S.world; flipT = 1 }
+  }
+  function addTo(t, k, x, y, i) {
+    if (k === 'light') t.marks.push({ x, y: cl(y, .3, 3.1), g: 0, who: -1 });
+    else { const p = k === 'roses' ? 'offer' : FP[i % 6]; t.who.push({ x, dir: -1, pose: p, shoot: k === 'roses', g: 0 }); const P = Sim.fk(x, Sim.STAND, 0, 0, Sim.POSES[p], -1); t.marks.push({ x: P.hd.x, y: P.hd.y, g: 0, who: t.who.length - 1 }) }
+  }
+  function setup(t) {
+    clearTimeout(curtain);
+    S = Sim.make(t); hist = []; film = []; run = rep = back = null; shown = S.world; flipT = 1; wake = 0; erupt = 0; slow = 0; lastTick = -1; cam.ox = cam.oy = 0; cam.z = 1; after = null; $('end').hidden = true; film.push(shot()); theme();
+    cam.x = S.h.x + .5; document.body.classList.remove('film');
+  }
+  function theme() { document.body.classList.toggle('w1', !!shown) }
+
+  // ---- posing: `draft` is the same moment with her new orders in it ----
+  function pose() {
+    mode = 'pose'; shown = S.world; theme(); Sound.room(S.world); clearCmd(); $('tale').hidden = true; $('end').hidden = true; $('bar').hidden = false; $('top').hidden = false; hint(); buttons(); Sound.open(false);
+  }
+  function clearCmd() { cmd = { hip: null, head: 0, chest: 0, turn: 0, limb: [null, null, null, null], joint: [null, null, null, null] }; plan() }
+  function plan() {
+const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || cmd.head || cmd.chest || cmd.turn || cmd.limb.some(Boolean) || cmd.joint.some(Boolean)); gsk = Stage.skeleton(peek.ghost, { world: S.world, air: !peek.ghost.ground }); buttons();
+  }
+  const THOUGHTS = {
+    fall: ['Again.', 'From the pickup.', 'Nobody saw that. I saw that.', 'Ilse would say nothing. That\u2019s how you\u2019d know.', 'The floor is honest. I\u2019ll give it that.', 'Once more, and this time don\u2019t be brave, be accurate.', 'I have fallen in better shoes than these.'],
+    shot: ['Too tall. Everyone always tells me I\u2019m too tall.', 'He told me with his shoulder. I wasn\u2019t listening.', 'Under it. Or over it. Not through it, Style.', 'Teo would have a joke here. I\u2019d like to live long enough to hear it.'],
+    flow: ['There it is. Nobody\u2019s driving. There it is.', 'My hands got there before I did.', 'This. This is the only quiet I know.', 'If it always felt like this I\u2019d never have needed anyone.'],
+    hold: ['He puts his hand where the breath is.', 'You can\u2019t lie to someone who\u2019s holding you up.'],
+    struck: ['That\u2019s going to be a colour tomorrow.', 'He led with it. I watched him lead with it. I stood there.', 'Breathe out when it lands. Breathe out. There.', 'Hands up. Hands. Up.'],
+    block: ['Forearm. Now he\u2019s open. Now, now.', 'He gave me the count. I\u2019m taking it.', 'Thank you. My turn.'],
+    bump: ['Not through it. Over, under or around.', 'Solid. All right. There\u2019s always another way out.', 'Wood is not a partner.'],
+    stumble: ['My weight went for a walk without me.', 'Too far off the foot. Come back over it.', 'Nobody can hold that. I\u2019ve tried for years.'],
+    deep: ['Thighs burning. Good. Hello. Still here.'],
+    idle: ['I could stay in this second for a while.', 'Take your time. I never got to.', 'The dust is very pretty from inside it.']
+  };
+  let aside = '', used = {}, streak = 0, idleT = 0;
+  const think = k => { const l = THOUGHTS[k], n = used[k] = (used[k] ?? -1) + 1; aside = l[n % l.length] };
+  function hint() {
+    const m = !free && SC().mid, i = S.g; const said = hint.g !== i || !aside; let q = free ? aside : said ? (m[i] || aside) : aside, who = ''; if (Array.isArray(q)) [who, q] = q; $('say').textContent = q; $('say').dataset.who = who; hint.g = i; aside = ''; $('say').classList.toggle('on', !!$('say').textContent);
+  }
+  function buttons() { $('back').disabled = !(hist.length || (peek && peek.edit)); $('back').textContent = peek && peek.edit ? 'Clear pose' : 'Rewind'; $('look').hidden = !(cam.ox || cam.oy || cam.z !== 1 || Math.abs(cam.ty - YAW) > .02 || Math.abs(cam.tp - PITCH) > .02) }
+
+  function go() {
+    if (mode !== 'pose' || !S) return; if (dirty) { dirty = false; plan() } Sound.start(); Sound.open(true);
+    hist.push({ S: Sim.clone(S), n: film.length }); if (hist.length > 80) hist.shift();
+    const rags = S.who.map(w => w.rag), hr = S.h.rag; S = draft; S.who.forEach((w, i) => w.rag = rags[i]); S.h.rag = hr;
+    run = { T: peek.T, t: 0, acc: 0 }; mode = 'run'; $('say').classList.remove('on'); $('say').textContent = ''; buttons(); $('back').disabled = true;
+  }
+  const packP = P => { const o = [P.R, P.HR, P.yaw || 0, ...(P.ab || [0, 0, 0, 0])]; for (const k of Sim.KEYS) o.push(P[k].x, P[k].y); o.push(P.tw || 0); return o };
+  const unpack = (a, b, u) => { const o = { dir: 1, R: lerp(a[0], b[0], u), HR: lerp(a[1], b[1], u) }; if (Math.abs(a[0] - b[0]) > 3) { o.R = b[0]; o.HR = b[1] } o.tw = lerp(a[33], b[33], u); o.yaw = Math.abs(a[2] - b[2]) > 2 ? b[2] : lerp(a[2], b[2], u); o.ab = [0, 1, 2, 3].map(i => lerp(a[3 + i], b[3 + i], u)); Sim.KEYS.forEach((k, i) => o[k] = { x: lerp(a[7 + i * 2], b[7 + i * 2], u), y: lerp(a[8 + i * 2], b[8 + i * 2], u) }); return o };
+  const herP = () => S.h.rag ? Sim.ragPts(S.h.rag, 1) : Sim.pts(S.h);
+  function shot(ev) {
+    return { p: packP(herP()), t: S.t, w: S.world, g: S.g, hits: S.hits, dead: S.h.dead >= 0, pal: S.pal && { p: packP(Sim.palPts(S.pal)), dir: S.pal.dir, on: S.pal.on, held: S.pal.held }, obs: S.obs.map(o => ({ ...o })), bul: S.bul.map(b => ({ x: b.x, y: b.y, vx: b.vx })), who: S.who.map(w => ({ x: w.x, dir: w.dir, lean: w.lean, a: w.a.slice(), shoot: w.shoot, g: w.g, hitT: w.hitT, tw: w.tw, st: w.st, hp: w.hp, rag: w.rag && { p: w.rag.p.map(q => ({ x: q.x, y: q.y })) } })), ev: ev || [] };
+  }
+  const buzz = p => { if (mode === 'run' && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p) } catch { } };
+  function happen(e, w) {
+    const f = Sound.fx; switch (e[0]) {
+      case 'hit': joy = 1; if (mode === 'run' && ++streak % 5 === 0) think('flow'); Draw.burst(e[1], e[2], e[3], e[4], w ? 14 : 22, w); if (w) { shake = .7; if (e[8]) { stop = e[8] === 'throw' ? .06 : .11; punch = 1; f.crack(1.2) } } f.hit(w, wake | 0); wake++; slow = w && e[8] ? .42 : .2; buzz(w ? 32 : 12); break;
+      case 'flip': shown = w; flipT = 0; flipAt = { x: e[1], y: e[2] + .3 }; theme(); f.flip(); Sound.room(w); break;
+      case 'crack': Draw.burst(e[1], e[2], e[3], e[4], 5, true); f.crack(e[5]); stop = .035 + .07 * Math.min(1, e[5]); slow = Math.min(.2, .06 + e[5] * .14); shake = .3 + e[5] * .5; punch = Math.max(punch, .35 + e[5] * .5); buzz(10 + 22 * e[5]); break;
+      case 'guarded': f.block(); shake = .2; stop = .03; Draw.burst(e[1], e[2], 0, 0, 3, true); break;
+      case 'struck': pain = 1.3; f.struck(); shake = .9; stop = .09; slow = .16; punch = .6; buzz([18, 30, 40]); streak = 0; if (mode === 'run') think('struck'); break;
+      case 'block': f.block(); stop = .05; buzz(14); Draw.burst(e[1], e[2], 0, 0, 4, true); slow = .22; if (mode === 'run') think('block'); break;
+      case 'stumble': pain = .7; f.stumble(); if (mode === 'run') think('stumble'); break;
+      case 'done': erupt = 1; joy = 2.5; f.cheer(w); for (let i = 0; i < 7; i++) Draw.burst(V.x + (Math.random() - .5) * 4, 2 + Math.random() * 2, 0, 0, 18); break;
+      case 'fall': case 'shot': case 'beaten': f.fall(); if (mode === 'run') { think(e[0] === 'beaten' ? 'struck' : e[0]); streak = 0 } break;
+      case 'bump': f.stumble(); shake = .25; if (mode === 'run') think('bump'); break;
+      case 'gate': f.shutter(); break; case 'slide': f.brush(); break;
+      case 'hold': f.pick(); if (mode === 'run') think('hold'); break;
+      default: f[e[0]] && f[e[0]](w)
+    }
+  }
+  function advance(dt) { // run the real thing
+    run.acc += dt; let evs = [], n = 0;
+    while (run.acc >= Sim.DT && n++ < 24) {
+      run.acc -= Sim.DT; run.t += Sim.DT; Sim.step(S); const k = Math.floor(S.t * 4); if (k !== lastTick) { lastTick = k; Sound.tick(k, S.world) }
+      for (const e of S.ev) { evs.push(e); happen(e, S.world) }
+      run.k = (run.k || 0) + 1; if (run.k % 2 === 0) { film.push(shot(evs)); evs = [] }
+      if (S.h.dead >= 0 && S.t - S.h.dead > .75) { startBack(1); return }
+      if (S.done >= 0) { if (S.t - S.done > 1.5 && S.h.ground) { if (evs.length) film.push(shot(evs)); finish(); return } if (run.t >= run.T) { Sim.beginTurn(S); run.T = run.t + .5 } }
+      else if (S.h.dead < 0 && run.t >= run.T - 1e-6) { if (evs.length) film.push(shot(evs)); run = null; pose(); if (holdGo) go(); return }
+    }
+  }
+  function startBack() { if (!hist.length) return; const q = hist.pop(); back = { q, i: film.length - 1, to: Math.max(1, q.n), sp: Math.max(60, (film.length - q.n) / .45) }; mode = 'back'; $('back').disabled = true; Sound.open(false) }
+  function doBack(dt) { back.i -= back.sp * dt; if (back.i <= back.to - 1) { film.length = back.to; S = back.q.S; shown = S.world; flipT = 1; theme(); wake = S.hits; erupt = 0; lastTick = Math.floor(S.t * 4); back = null; pose() } }
+
+  // ---- replay ----
+  let curtain = 0;
+  function finish() { run = null; $('bar').hidden = true; $('say').textContent = ''; $('say').classList.remove('on'); mode = 'wait'; if (!free && SC().film === false) { curtain = setTimeout(() => $('next').onclick(), 900); return } curtain = setTimeout(watch, 500) }
+  function watch() {
+    if (film.length < 4) return; mode = 'film'; rep = { i: 0, cut: -1, z: 1 }; shown = film[0].w; flipT = 1; theme(); wake = 0; erupt = 0; lastTick = -1; $('bar').hidden = true; $('tools').hidden = true; $('end').hidden = true; $('top').hidden = true; Sound.start(); Sound.open(true);
+    rep.beats = []; film.forEach((f, i) => f.ev.forEach(e => (e[0] === 'hit' || e[0] === 'flip') && rep.beats.push(i)));
+  }
+  function playFilm(dt) {
+    const near = rep.beats.some(b => rep.i > b - 13 && rep.i < b + 9), sp = near ? .38 : 1; rep.near = near; const was = rep.i | 0; rep.i += dt * 60 * sp;
+    for (let i = was + 1; i <= Math.min(rep.i | 0, film.length - 1); i++) { const f = film[i], k = Math.floor(f.t * 4); if (k !== lastTick) { lastTick = k; Sound.tick(k, f.w) } for (const e of f.ev) happen(e, f.w); slow = 0 }
+    if (rep.i >= film.length - 1) { rep.i = film.length - 1; mode = 'end'; Sound.open(false); if (free) { rep = null; $('tools').hidden = false; S.t = film.at(-1).t; pose(); return } $('endt').textContent = SC().name; $('end').hidden = false; $('next').textContent = 'Go on' }
+  }
+  const inTab = () => mode === 'tale' && Draw.TB.cam;
+  const viewFilm = i => { const a = film[Math.min(i | 0, film.length - 1)], b = film[Math.min((i | 0) + 1, film.length - 1)], u = i % 1; return { P: unpack(a.p, b.p, u), who: a.who, pal: a.pal && { P: { ...unpack(a.pal.p, b.pal.p, a.pal.dir === b.pal.dir ? u : 0), dir: a.pal.dir }, on: a.pal.on, held: a.pal.held }, obs: a.obs, bul: a.bul, t: a.t, g: a.g, dead: a.dead, w: a.w } };
+
+  // ---- words ----
+  function talk(lines, then, cut) { mode = 'tale'; Sound.tale(true); veil = 1; Draw.direct(null, cut); Draw.feel(null, true); $('bar').hidden = true; $('top').hidden = true; $('end').hidden = true; $('say').textContent = ''; $('say').classList.remove('on'); $('tale').hidden = false; after = { lines, i: -1, then }; nextLine() }
+  function nextLine() {
+    const a = after; if (!a) return; if (a.typing && a.n < a.txt.length) { a.n = a.txt.length; $('line').textContent = a.txt; return }
+    a.i++; if (a.i >= a.lines.length) { after = null; $('tale').hidden = true; a.then(); return }
+    const [w, t, shot, face] = a.lines[a.i]; Draw.feel(face); if (Draw.direct(shot)) { veil = 1; shown = Draw.TB.at; theme() } if (Draw.TB.cam) Sound.room(Draw.TB.at); if (shot && shot.sound) Sound.fx[shot.sound](); $('who').textContent = w; $('line').className = w ? '' : 'in'; a.txt = t; a.n = calm ? t.length : 0; a.typing = true; $('line').textContent = calm ? t : '';
+  }
+  $('tale').onclick = () => { Sound.start(); nextLine() };
+  $('again').onclick = watch;
+  $('next').onclick = () => { $('end').hidden = true; talk(SC().close, () => { if (STORY[chap].scenes && sc < STORY[chap].scenes.length - 1) { begin(chap, true, sc + 1); return } const n = chap + 1; if (n === 1 && seen < 1) { seen = 1; store.set('open', 1); $('sheet').hidden = false; sheet(); return } if (n < STORY.length) { seen = Math.max(seen, n); store.set('open', seen); begin(n) } else { seen = STORY.length; store.set('open', seen); sheet() } }, true) };
+
+  // ---- chapters and the empty room ----
+  function sheet() { $('sheet').hidden = false; $('list').replaceChildren(...STORY.slice(0, seen + 2).map((q, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = i <= seen ? q.name : 'The rest of the story is still to come'; b.disabled = i > seen; b.onclick = () => { $('sheet').hidden = true; begin(i) }; li.append(b); if (q.scenes) { const ol = document.createElement('ol'), far = i < seen ? 99 : store.get('scmax', 0); q.scenes.forEach((z, k) => { const e = document.createElement('li'), y = document.createElement('button'); y.type = 'button'; y.textContent = k <= far ? z.name : 'Not yet'; y.disabled = k > far; y.onclick = () => { $('sheet').hidden = true; begin(i, true, k) }; e.append(y); ol.append(e) }); li.append(ol) } return li })) }
+  $('book').onclick = () => { sheet(); $('sheet').scrollTop = 0 }; $('shut').onclick = () => { $('sheet').hidden = true; if (mode === 'tale' && !after) begin(chap, false) }; $('free').onclick = () => { $('sheet').hidden = true; beginFree() };
+  const TOOLS = [['light', 'Add light'], ['dancer', 'Add dancer'], ['roses', 'Add roses'], ['erase', 'Remove'], ['flip', 'Switch lives'], ['watch', 'Watch'], ['reset', 'Start over'], ['clear', 'Empty the room']];
+  $('tools').replaceChildren(...TOOLS.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'tool-' + k; b.textContent = n; b.onclick = () => useTool(k); return b }));
+  function useTool(k) {
+    if (mode !== 'pose') return; if (k === 'flip') { S.world ^= 1; if (S.t === 0) { custom.world = S.world; store.set('room', custom) } happen(['flip', S.h.x, S.h.y], S.world); film.push(shot([['flip', S.h.x, S.h.y]])); clearCmd() }
+    else if (k === 'watch') watch(); else if (k === 'reset') { buildFree(); pose() } else if (k === 'clear') { custom.items = []; store.set('room', custom); buildFree(); pose() }
+    else tool = tool === k ? null : k; for (const [q] of TOOLS) $('tool-' + q).classList.toggle('on', tool === q);
+    $('say').textContent = tool ? (tool === 'erase' ? 'Tap what should go.' : 'Tap where it goes.') : ''; $('say').classList.toggle('on', !!tool);
+  }
+  function place(x, y) {
+    if (tool === 'erase') { let b = -1, d = .8; custom.items.forEach((q, i) => { const e = Math.hypot(q[1] - x, (q[0] === 'light' ? q[2] : 1.1) - y); if (e < d) { d = e; b = i } }); if (b < 0) return; custom.items.splice(b, 1); buildFree(true) }
+    else { const it = [tool, x, y]; custom.items.push(it); addTo(S, ...it, custom.items.length); for (const m of S.marks) m.hit = !!m.hit; S.who.forEach(w => { if (!w.a) Object.assign(w, Sim.freshWho(w)) }) }
+    Sound.fx.pick(); store.set('room', custom); clearCmd();
+  }
+
+  // ---- thumbs: take hold of her, and only her ----
+  const pt = new Map(); let pinch = 0, mid = null;
+  const onPlane = e => { const q = Stage.unproj(e.clientX, e.clientY, [S.h.x, 1, 0], [0, 0, 1]); return { x: q[0], y: q[1] } };
+  // where each part of her will be when this moment ends
+  function spot(k) {
+    const g = gsk.J; if (k === 'pel') { const o = cmd.hip; return o ? [S.h.x + o.x, S.h.y + o.y, 0] : g.pel } if (k === 'spin') return [g.pel[0], .02, .62]; if (k === 'hd') return [g.hd[0], g.hd[1] + .02, g.hd[2]]; if (k === 'ch') return [g.ch[0], g.ch[1] - .06, g.ch[2] + .05]; return g[k];
+  }
+  const at = k => Stage.proj(...spot(k));
+  const can = k => !(k === 'pel' && !S.h.ground) && !(k === 'spin' && !S.h.ground && Math.abs(S.h.turn) > 0);
+  const REACH = { hN: 1, hF: 1.12, tN: 1, tF: 1.12, eN: 1.3, eF: 1.45, kN: 1.25, kF: 1.4, pel: 1.1, ch: 1.25, hd: 1.1, spin: 1.25 };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); Sound.start(); if (mode === 'film') { rep.i = film.length - 1.01; return } if (mode !== 'pose' || !Stage.cam.R) return;
+    try { cv.setPointerCapture(e.pointerId) } catch { } pt.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pt.size === 2) { const [a, b] = [...pt.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; grab = null; return } if (pt.size > 2) return;
+    if (tool) { const w = onPlane(e); place(w.x, w.y); return }
+    let best = null, d = 54; for (const k of HANDLES) { if (!can(k)) continue; const [x, y] = at(k), q = Math.hypot(x - e.clientX, y - e.clientY) * REACH[k]; if (q < d) { d = q; best = k } }
+    if (!best) { grab = { k: 'look', id: e.pointerId, sx: e.clientX, sy: e.clientY, a: cam.ty, b: cam.tp }; return }
+    const p = spot(best).slice(), side = Math.abs(cam.yaw) > .38, n = side ? [Math.sin(cam.yaw), 0, Math.cos(cam.yaw)] : [0, 0, 1], l = LIMBS.indexOf(best), j = JOINTS.indexOf(best), G = peek.ghost;
+    const now = l >= 0 && cmd.limb[l] ? cmd.limb[l] : j >= 0 && cmd.joint[j] ? cmd.joint[j] : G[best] || { x: 0, y: 0 };
+    grab = { k: best, id: e.pointerId, p, n, o: Stage.unproj(e.clientX, e.clientY, p, n), s: { x: now.x, y: now.y, z: now.z || 0 }, hip: cmd.hip ? { ...cmd.hip } : { x: G.pel.x - S.h.x, y: S.h.ground ? 0 : 0 }, head: cmd.head, chest: cmd.chest, turn: cmd.turn, sx: e.clientX, l, j }; if (best === 'pel' && !cmd.hip) grab.hip = { x: 0, y: 0 }; Sound.fx.pick();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pt.has(e.pointerId)) return; pt.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pt.size === 2) { const [a, b] = [...pt.values()], n = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; cam.z = cl(cam.z * n / (pinch || n), .5, 4); cam.ox = cl(cam.ox - (m.x - mid.x) / V.s, -5, 5); cam.oy = cl(cam.oy + (m.y - mid.y) / V.s, -.6, 2.6); pinch = n; mid = m; buttons(); return }
+    if (!grab || grab.id !== e.pointerId || mode !== 'pose') return;
+    if (grab.k === 'look') { cam.ty = cl(grab.a - (e.clientX - grab.sx) * .006, -1.25, 1.25); cam.tp = cl(grab.b + (e.clientY - grab.sy) * .004, .01, .75); buttons(); return }
+    if (grab.k === 'spin') { cmd.turn = cl(grab.turn + Math.round((e.clientX - grab.sx) / 58), -3, 3); dirty = true; return }
+    const q = Stage.unproj(e.clientX, e.clientY, grab.p, grab.n), dx = q[0] - grab.o[0], dy = q[1] - grab.o[1], dz = q[2] - grab.o[2];
+    if (grab.k === 'pel') { cmd.hip = { x: grab.hip.x + dx, y: grab.hip.y + dy }; if (Math.hypot(cmd.hip.x, cmd.hip.y) < .04) cmd.hip = null }
+    else if (grab.k === 'hd') cmd.head = grab.head + dx; else if (grab.k === 'ch') cmd.chest = grab.chest + dx;
+    else { const i = grab.l >= 0 ? grab.l : grab.j, out = i % 2 ? -1 : 1, o = { x: grab.s.x + dx, y: Math.max(grab.s.y + dy, .02), z: grab.s.z + dz * out }; if (grab.l >= 0) { cmd.limb[i] = o; cmd.joint[i] = null } else { cmd.joint[i] = o; cmd.limb[i] = null } }
+    dirty = true;
+  });
+  const up = e => { pt.delete(e.pointerId); if (grab && grab.id === e.pointerId) grab = null }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  $('go').addEventListener('pointerdown', e => { e.preventDefault(); holdGo = false; go(); clearTimeout(go.h); go.h = setTimeout(() => { holdGo = true }, 260) });
+  for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { clearTimeout(go.h); if (holdGo && run && S.done < 0) run.T = Math.min(run.T, Math.max(run.t, .1)); holdGo = false });
+  $('go').addEventListener('click', e => { if (e.detail === 0) go() });
+  $('back').onclick = () => { if (mode !== 'pose') return; if (peek.edit) clearCmd(); else startBack() };
+  $('look').onclick = () => { cam.ox = cam.oy = 0; cam.z = 1; cam.ty = YAW; cam.tp = PITCH; buttons() };
+  $('snd').onclick = () => { Sound.start(); const o = Sound.toggle(); $('snd').textContent = o ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', o) };
+  addEventListener('keydown', e => { if (e.target.tagName === 'BUTTON') return; if (e.code === 'Space') { e.preventDefault(); mode === 'tale' ? nextLine() : go() } });
+
+  // ---- frame ----
+  function size() { dpr = Math.min(devicePixelRatio || 1, 2, dcap); V.w = innerWidth; V.h = innerHeight; cv.width = V.w * dpr; cv.height = V.h * dpr; if (Stage.ready) Stage.resize(V.w, V.h, dpr) } addEventListener('resize', size); size();
+  function camera(dt, v) {
+    const port = V.h > V.w; let x0 = v.P.pel.x - .55, x1 = v.P.pel.x + .75, top = v.P.pel.y + 1.2; const fit = P => { for (const k of Sim.KEYS) { x0 = Math.min(x0, P[k].x - .28); x1 = Math.max(x1, P[k].x + .28) } }; if (mode === 'run' || mode === 'pose') { fit(v.P); if (peek && mode === 'pose') fit(peek.ghost); if (v.pal && Math.abs(v.pal.P.pel.x - v.P.pel.x) < 2) x0 = Math.min(x0, v.pal.P.pel.x - .3) }
+    if (mode === 'pose' && peek) { x0 = Math.min(x0, peek.ghost.pel.x - .7); x1 = Math.max(x1, peek.ghost.pel.x + .9); top = Math.max(top, peek.ghost.pel.y + 1.1); for (const p of peek.path) { x1 = Math.max(x1, Math.min(p.x + .6, S.h.x + 4.6)); top = Math.max(top, p.y + .9) } }
+    if (mode !== 'film' && mode !== 'tale') for (const m of S.marks) if (!m.hit && m.g === v.g && Math.abs(m.x - v.P.pel.x) < 4.2) { x0 = Math.min(x0, m.x - .32); x1 = Math.max(x1, m.x + .32); top = Math.max(top, m.y + .4) }
+    const wmax = port ? 3.0 : 6.5; if (x1 - x0 > wmax) { const px = v.P.pel.x, live = S.marks.find(m => !m.hit && m.g === v.g), dir = live && live.x < px ? -1 : 1; if (dir > 0) { x0 = Math.max(x0, px - .95); x1 = Math.min(x1, x0 + wmax) } else { x1 = Math.min(x1, px + .95); x0 = Math.max(x0, x1 - wmax) } }
+    let k = Math.min(V.w / (x1 - x0), V.h * (port ? .58 : .62) / top, V.h / (port ? 2.95 : 3.1)), x = (x0 + x1) / 2, y = 0;
+    if (mode === 'tale' || mode === 'end') { k = Math.min(V.w / 2.3, V.h / 3.3); x = v.P.pel.x + .1 } if (mode === 'film') { k = Math.min(V.w / 1.95, V.h / 2.9) * (rep.near ? 1.28 : 1); x = v.P.pel.x + .2; y = Math.max(0, v.P.pel.y - 1.15) * .75 }
+    const r = grab && grab.k !== 'look' ? 0 : 1 - Math.exp(-dt * (mode === 'film' ? 7 : mode === 'run' ? 8 : 6)); cam.k = lerp(cam.k === 1 ? k : cam.k, k, r * .8); cam.x = lerp(cam.x, x, r); cam.y = lerp(cam.y, y, r);
+    punch = Math.max(0, punch - dt * 2.4); V.s = cam.k * cam.z * (1 + (calm ? 0 : .11 * punch * punch)); V.x = cam.x + cam.ox; V.y = cam.y + cam.oy; V.floor = V.h * (mode === 'tale' ? .56 : port ? .7 : .78);
+    let ya = cam.ty, pi = cam.tp; if (mode === 'film' || mode === 'end') { const q = rep ? rep.i / 60 : 0; ya = .62 * Math.sin(q * .33 + .5) + (rep && rep.near ? .12 : 0); pi = .07 + .06 * Math.sin(q * .21) } else if (mode === 'tale') { ya = .30; pi = .03 } else if (mode === 'run' && Math.abs(cam.ty) < .38) ya = cam.ty + cl(S.h.vx * .03, -.1, .1);
+    const e = 1 - Math.exp(-dt * (grab && grab.k === 'look' ? 16 : 3.2)); cam.yaw = lerp(cam.yaw, ya, e); cam.pitch = lerp(cam.pitch, pi, e); shake = Math.max(0, shake - dt * 2.6); const sh = calm ? 0 : shake * shake * .035; V.x += Math.sin(tm * 71) * sh; V.y += Math.cos(tm * 83) * sh; Stage.look(V, cam.yaw, cam.pitch);
+  }
+  let last = 0, tm = 0, flipR = [0, 0, 1];
+  const limit = k => { const i = LIMBS.indexOf(k) >= 0 ? LIMBS.indexOf(k) : JOINTS.indexOf(k); return i < 0 || !peek.strain ? 0 : peek.strain[[2, 3, 0, 1][i]] };
+  function frame(now) {
+    requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; tm += dt; lag = lerp(lag, dt, .02); if (tm > 4 && lag > .026) { if (dcap > 1.5) { dcap = 1.4; size() } else if (!lite) lite = true; else if (dcap > .9) { dcap = Math.max(.9, dcap - .25); size() } if (lite) Stage.shadows(1024); if (dcap < 1) Stage.shadows(0); lag = 0; tm = 0 }
+    if (after && after.typing && after.n < after.txt.length) { after.n = Math.min(after.txt.length, after.n + dt * 46); $('line').textContent = after.txt.slice(0, after.n | 0) }
+    if (dirty) { dirty = false; if (mode === 'pose') plan() }
+    let rate = 0; if (mode === 'run') { slow = Math.max(0, slow - dt); const left = S.done >= 0 ? 1 : (run.T - run.t); stop = Math.max(0, stop - dt); rate = stop > 0 ? 0 : slow > 0 ? .3 : S.done >= 0 ? .75 : cl(.35 + left * 5, .35, 1); advance(dt * rate) } else if (mode === 'back') doBack(dt); else if (mode === 'film') { rate = rep.near ? .38 : 1; playFilm(dt) }
+    const v = mode === 'back' && back ? viewFilm(Math.max(0, back.i)) : (mode === 'film' || mode === 'end') && rep ? viewFilm(rep.i) : { P: herP(), pal: S.pal && { P: Sim.palPts(S.pal), on: S.pal.on, held: S.pal.held }, who: S.who, obs: S.obs, bul: S.bul, t: S.t, g: S.g, dead: S.h.dead >= 0 };
+    joy = Math.max(0, joy - dt * 1.1); pain = Math.max(0, pain - dt * .9); veil = Math.max(0, veil - dt * 1.5); if (inTab()) { drawTale(dt); return }
+    camera(dt, v); Draw.stepBits(dt * (rate || .3)); flipT = Math.min(1, flipT + dt / (calm ? .01 : .6));
+    const w = shown = Math.min(1, shown), hot = grab && grab.k !== 'look' ? grab.k : null, lim = hot && limit(hot), o = { bare: !free && SC().bare, lite, wake, erupt, dt: dt * (mode === 'run' || mode === 'film' ? Math.max(rate, .35) : 1), hi: null, joy: mode === 'film' ? 0 : joy, pain: S.h.dead >= 0 && mode !== 'film' ? 1 : pain };
+    if (mode === 'pose' || mode === 'run') { // her eyes go where her body is about to go
+      const foe = w ? Sim.rival(S) : null, hand = hot && hot !== 'spin' && peek && peek.ghost[hot], m = S.marks.filter(m => !m.hit && m.g === S.g).sort((a, b) => Math.abs(a.x - S.h.x) - Math.abs(b.x - S.h.x))[0];
+      o.near = !!foe; o.nerve = Math.max((mode === 'pose' && peek && peek.strain ? Math.max(...peek.strain) : Math.max(...S.h.strain)) * 2.6, S.h.tip * 1.6); o.eye = foe && !(hand && hot[0] !== 't') ? [foe.x, 1.62, .05] : hand && hot !== 'pel' && hot !== 'hd' ? [hand.x, hand.y, .35] : m ? [m.x, m.y, .35] : null }
+    if (mode === 'pose' && peek) { const G = peek.ghost, far = Sim.KEYS.reduce((m, k) => Math.max(m, Math.hypot(G[k].x - v.P[k].x, G[k].y - v.P[k].y)), 0), side = Math.max(...G.ab.map((q, i) => Math.abs(q - v.P.ab[i]))), show = (peek.edit || !S.h.ground || peek.danger) && (far > .05 || side > .08 || cmd.turn), hc = lim > .16 ? [1, .32, .25, 1] : w ? [.92, .33, .16, 1] : [1, .86, .55, 1];
+      if (show) { const a = peek.danger ? .62 : .50; o.ghost = { mesh: w ? 'rob' : 'bal', sk: gsk, col: peek.danger ? [.95, .16, .22, a] : w ? [.93, .46, .28, a] : [1, .80, .62, a], hi: hot && hot !== 'spin' ? Stage.mask(gsk, hot) : null, hiC: hc } } else if (hot && hot !== 'spin') { o.hi = q => Stage.mask(q, hot); o.hiC = hc } }
+    if (flipT < 1) { const e = 1 - (1 - flipT) ** 2.4, R = e * Math.hypot(V.w, V.h) * 1.1, [fx, fy] = Draw.P2(flipAt.x, flipAt.y); Draw.scene(w ^ 1, v, { ...o, dt: 0, ghost: null }, [fx, fy, R, -1], true); Draw.scene(w, v, o, [fx, fy, R, 1], false); flipR = [fx, fy, R] } else Draw.scene(w, v, o, null, true);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, V.w, V.h); if (!free && chap === 0 && mode === 'tale' && !film[2]) Draw.title(c, w, 1); marks(w, v); Draw.drawBits(c, w);
+    if (flipT < 1) { c.beginPath(); c.arc(...flipR, 0, 7); c.lineWidth = 16 * (1 - flipT); c.strokeStyle = '#fff6e2'; c.stroke() }
+    if (mode === 'pose') overlay(w); if (mode === 'film') { const b = V.h > V.w ? V.h * .07 : V.h * .08; c.fillStyle = '#1c0a1f'; c.fillRect(0, 0, V.w, b); c.fillRect(0, V.h - b, V.w, b) }
+    drawVeil(); if (mode === 'back') { c.fillStyle = w ? 'rgba(255,240,220,.28)' : 'rgba(40,10,35,.3)'; c.fillRect(0, 0, V.w, V.h) }
+  }
+  function drawTale(dt) {
+    Draw.TB.say = after && after.typing && after.n < after.txt.length ? after.lines[after.i][0] : '';
+    const [x, y, m, ya, pi] = Draw.tableauCam(dt), wide = V.w > V.h, sway = calm ? 0 : Math.sin(tm * .23) * .03; V.s = V.h / m * (wide ? 1.15 : 1); V.floor = V.h * .62; V.x = x + (wide ? .0 : 0); V.y = y - (V.floor - V.h * (wide ? .42 : .36)) / V.s; cam.yaw = ya + sway; cam.pitch = pi; Stage.look(V, cam.yaw, cam.pitch); const w = Draw.tableau(dt, tm);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, V.w, V.h); Draw.snow(c, dt, x); if (chap === 0 && sc === 0 && after && after.i === 0 && after.lines === SC().open) Draw.title(c, 0, 1); drawVeil();
+    cam.x = S.h.x + .5; cam.k = 1;
+  }
+  function drawVeil() { if (veil > 0) { c.globalAlpha = Math.min(1, veil * 1.2); c.fillStyle = '#140814'; c.fillRect(0, 0, V.w, V.h); c.globalAlpha = 1 } }
+  function marks(w, v) {
+    const story = mode === 'film' || mode === 'end' || mode === 'tale';
+    for (const m of S.marks) {
+      m.spun = S.h.spun; m.hp = m.who >= 0 && S.who[m.who] ? S.who[m.who].hp / (S.who[m.who].tough || 1) : null; if (Math.abs(m.x - V.x) > V.w / V.s || (story && m.who !== -1) || (m.hit && !(story && v.t < m.hitT))) continue;
+      Draw.mark(c, m, w, !story && m.g === v.g, mode === 'pose' && peek && (peek.hits.includes(S.marks.indexOf(m)) || peek.cracks.some(q => q[0] === m.who && m.who >= 0)), tm);
+    }
+  }
+  function overlay(w) {
+    const ink = w ? '#3b2230' : '#fff6e8', hot = peek.danger ? '#ff3b4e' : w ? '#d9482f' : '#ffd9a6', held = grab && grab.k !== 'look' ? grab.k : null;
+    if (peek.path.length > 1) { c.fillStyle = hot; peek.path.forEach((p, i) => { const [x, y] = Draw.P2(p.x, p.y); c.globalAlpha = .85 - i / peek.path.length * .55; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill() }); c.globalAlpha = 1 }
+    const tag = (s, x, y, bad) => { y = Math.max(y, V.h > V.w ? 222 : 96); c.font = '500 16px Jost,system-ui,sans-serif'; const w_ = c.measureText(s).width + 26; x = cl(x, w_ / 2 + 8, V.w - w_ / 2 - 8); c.fillStyle = bad ? 'rgba(178,24,46,.94)' : 'rgba(59,34,48,.86)'; c.beginPath(); c.roundRect(x - w_ / 2, y - 16, w_, 32, 16); c.fill(); c.fillStyle = '#fff3e2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y + 1); c.textBaseline = 'alphabetic' };
+    if (w === 1) { for (const i of peek.hits) { const m = S.marks[i]; if (m && m.who >= 0) { const [x, y] = Draw.P2(m.x, m.y + .34); tag((peek.names[i] ? peek.names[i] + ': h' : 'H') + 'e goes down', x, y) } } for (const [i, d, nm] of peek.cracks) { const q = S.who[i], P = q && Sim.whoPts(q); if (P) { const [x, y] = Draw.P2(P.hd.x, P.hd.y + .34); tag(d ? nm + (d > .55 ? ', hard' : d > .28 ? '' : ', too light') : nm, x, y, !d) } } if (peek.struck) { const [x, y] = Draw.P2(peek.ghost.hd.x, peek.ghost.hd.y + .40); tag('He hits you here', x, y, true) }
+      for (const q of S.who) if (q.hitT < 0 && q.st === 'wind') { const P = Sim.whoPts(q), [x, y, k] = Draw.P2(...(q.kind === 'boot' ? [P.tN.x, P.tN.y] : [P.hN.x, P.hN.y])); c.strokeStyle = '#d3122e'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, (.13 + .03 * Math.sin(tm * 9)) * V.s * k, 0, 7); c.stroke() } }
+    // quiet beads on her joints: bright on the side nearest you, hollow on the far side
+    for (const m of S.marks) if (!m.hit && m.g === S.g) { const [x, y] = Draw.P2(m.x, m.y); if (x > 14 && x < V.w - 14) continue; const R = x > V.w / 2, X = R ? V.w - 24 : 24, Y = cl(y, V.h * .2, V.h * .72), n = R ? 1 : -1, b = Math.sin(tm * 4) * 3 * n; c.strokeStyle = hot; c.lineWidth = 5; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(X - 6 * n + b, Y - 13); c.lineTo(X + 6 * n + b, Y); c.lineTo(X - 6 * n + b, Y + 13); c.stroke(); break }
+    if (!held && !tool) for (const k of HANDLES) {
+      if (!can(k)) continue; const [x, y] = at(k), far = k[1] === 'F' && k.length === 2, big = LIMBS.includes(k) || k === 'pel'; if (k === 'spin') { turnMark(x, y, ink, hot, 0); continue }
+      const r = k === 'pel' ? 8 : big ? 7 : 3.2; c.globalAlpha = big ? 1 : .6; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = far ? (w ? 'rgba(255,244,226,.35)' : 'rgba(60,16,48,.35)') : w ? 'rgba(255,248,235,.92)' : 'rgba(255,236,214,.92)'; c.fill(); c.lineWidth = big ? 2.5 : 1.6; c.strokeStyle = far ? (w ? 'rgba(59,34,48,.6)' : 'rgba(255,236,214,.85)') : w ? '#a8432e' : '#7a2a4a'; c.stroke(); c.globalAlpha = 1;
+    }
+    if (held) {
+      const [x, y] = at(held), lim = limit(held); if (held === 'spin') turnMark(x, y, ink, hot, cmd.turn);
+      else { if (held === 'pel' && cmd.hip) { const [a, b] = Draw.P2(S.h.x, S.h.y); c.strokeStyle = hot; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(a, b); c.lineTo(x, y); c.stroke() }
+        const i = LIMBS.indexOf(held); if (i >= 0) { const J = gsk.J, S_ = 'NF'[i % 2], [a, b, z] = Stage.proj(...J[(i < 2 ? 's' : 'q') + S_]), R = (i < 2 ? .61 : .93) * V.s * z; c.strokeStyle = lim > .16 ? 'rgba(255,90,80,.75)' : w ? 'rgba(217,72,47,.35)' : 'rgba(255,226,180,.35)'; c.lineWidth = lim > .16 ? 3 : 1.5; const an = Math.atan2(y - b, x - a); c.beginPath(); c.arc(a, b, R, an - .7, an + .7); c.stroke() }
+        c.beginPath(); c.arc(x, y, 13, 0, 7); c.lineWidth = 3.5; c.strokeStyle = lim > .16 ? '#ff5a50' : hot; c.stroke() }
+      const txt = held === 'spin' ? (cmd.turn ? `${Math.abs(cmd.turn)} turn${Math.abs(cmd.turn) > 1 ? 's' : ''}` : 'Slide to turn') : held === 'pel' ? (cmd.hip && cmd.hip.y > .17 ? 'Leap' : cmd.hip && cmd.hip.y < -.12 ? 'Pli\u00e9' : 'Hips') : NAME[held] + (lim > .16 ? ', at its limit' : '');
+      c.font = '500 17px Jost,system-ui,sans-serif'; const tw = c.measureText(txt).width + 26, tx = cl(x, tw / 2 + 8, V.w - tw / 2 - 8), ty = Math.max(28, y - 78); c.fillStyle = w ? 'rgba(59,34,48,.88)' : 'rgba(40,12,34,.82)'; c.beginPath(); c.roundRect(tx - tw / 2, ty - 16, tw, 32, 16); c.fill(); c.fillStyle = '#fff3e2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, tx, ty + 1); c.textBaseline = 'alphabetic';
+    }
+  }
+  function turnMark(x, y, ink, hot, n) { c.save(); c.translate(x, y); c.scale(1, .42); c.globalAlpha = n ? 1 : .75; c.strokeStyle = n ? hot : ink; c.lineWidth = n ? 5 : 3; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 30, .3, Math.PI - .3); c.stroke(); for (const s of n ? [Math.sign(n)] : [1, -1]) { const a = s > 0 ? .3 : Math.PI - .3, X = Math.cos(a) * 30, Y = Math.sin(a) * 30; c.beginPath(); c.moveTo(X - 9 * s, Y - 4); c.lineTo(X + 2 * s, Y - 6); c.lineTo(X + 3 * s, Y + 16); c.stroke() } c.restore(); c.globalAlpha = 1 }
+  window.__style = { get s() { return { mode, S, peek, cmd, film: film.length, V, chap, hist: hist.length, spot: k => at(k).slice(0, 2), cam, shot: dt => drawTale(dt) } }, begin, beginFree, plan, lite(v) { lite = v } };
+  setup({ ...Sim.take(1), world: 0 });
+  Draw.load(v => $('load').style.setProperty('--p', v), SKIN, SKIN_FACES).then(() => { Stage.ready = true; $('load').remove(); Stage.cv.id = 'gl'; document.body.prepend(Stage.cv); size(); requestAnimationFrame(frame); begin(Math.min(store.get('at', 0), STORY.length - 1), true, store.get('sc', 0)) }).catch(() => { $('say').textContent = 'Her picture did not load. Close this and open it again.'; $('say').classList.add('on') });
+}
