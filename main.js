@@ -83,6 +83,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
       case 'guarded': f.block(); shake = .2; stop = .03; Draw.burst(e[1], e[2], 0, 0, 3, true); break;
       case 'struck': pain = 1.3; f.struck(); shake = .9; stop = .09; slow = .16; punch = .6; buzz([18, 30, 40]); streak = 0; if (mode === 'run') think('struck'); break;
       case 'block': f.block(); stop = .05; buzz(14); Draw.burst(e[1], e[2], 0, 0, 4, true); slow = .22; if (mode === 'run') think('block'); break;
+      case 'ache': pain = Math.max(pain, .75 * e[3]); break;
       case 'stumble': pain = .7; f.stumble(); if (mode === 'run') think('stumble'); break;
       case 'done': erupt = 1; joy = 2.5; f.cheer(w); for (let i = 0; i < 7; i++) Draw.burst(V.x + (Math.random() - .5) * 4, 2 + Math.random() * 2, 0, 0, 18); break;
       case 'fall': case 'shot': case 'beaten': f.fall(); if (mode === 'run') { think(e[0] === 'beaten' ? 'struck' : e[0]); streak = 0 } break;
@@ -99,7 +100,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
       for (const e of S.ev) { evs.push(e); happen(e, S.world); if (e[0] === 'cross') run.over = run.t + 1.3 }
       run.k = (run.k || 0) + 1; if (run.k % 2 === 0) { film.push(shot(evs)); evs = [] }
       if (S.h.dead >= 0 && S.t - S.h.dead > .75) { startBack(1); return }
-      if (S.done >= 0) { if (S.t - S.done > 1.5 && S.h.ground) { if (evs.length) film.push(shot(evs)); finish(); return } if (run.t >= run.T) { Sim.beginTurn(S); run.T = run.t + .5 } }
+      if (S.done >= 0) { if (S.t - S.done > 1.5 && S.h.ground) { if (evs.length) film.push(shot(evs)); finish(); return } if (run.t >= run.T) { Sim.beginTurn(S); Sim.finale(S); run.T = run.t + .5 } }
       else if (run.over && S.h.dead < 0 && run.t < run.over && !(S.h.ground && flipT >= .98)) { if (run.t >= run.T - 1e-6) { if (S.h.ground) Sim.beginTurn(S); run.T = run.t + .5 } } // crossing: she finishes the move and lands in the new room before anyone takes hold of her
       else if (S.h.dead < 0 && run.t >= run.T - 1e-6) { if (evs.length) film.push(shot(evs)); run = null; pose(); if (holdGo) go(); return }
     }
@@ -115,7 +116,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     rep.beats = []; film.forEach((f, i) => f.ev.forEach(e => (e[0] === 'hit' || e[0] === 'flip' || e[0] === 'cross') && rep.beats.push(i)));
   }
   function playFilm(dt) {
-    const near = rep.beats.some(b => rep.i > b - 13 && rep.i < b + 9), sp = near ? .38 : 1; rep.near = near; const was = rep.i | 0; rep.i += dt * 60 * sp;
+    const near = rep.beats.some(b => rep.i > b - 13 && rep.i < b + 9), sp = rep.sp = lerp(rep.sp || 1, near ? .42 : 1, 1 - Math.exp(-dt * 5)); rep.near = near; /* time bends, it never jerks */ const was = rep.i | 0; rep.i += dt * 60 * sp;
     for (let i = was + 1; i <= Math.min(rep.i | 0, film.length - 1); i++) { const f = film[i], k = Math.floor(f.t * 4); if (k !== lastTick) { lastTick = k; Sound.tick(k, f.w) } for (const e of f.ev) happen(e, f.w); slow = 0 }
     if (rep.i >= film.length - 1) { rep.i = film.length - 1; mode = 'end'; Sound.open(false); if (free) { rep = null; $('tools').hidden = false; S.t = film.at(-1).t; pose(); return } $('endt').textContent = SC().name; $('end').hidden = false; $('next').textContent = 'Go on' }
   }
@@ -199,8 +200,9 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     if (mode !== 'film' && mode !== 'tale') for (const m of S.marks) if (!m.hit && m.g === v.g && Math.abs(m.x - v.P.pel.x) < 4.2) { x0 = Math.min(x0, m.x - .32); x1 = Math.max(x1, m.x + .32); top = Math.max(top, m.y + .4) }
     const wmax = port ? 3.0 : 6.5; if (x1 - x0 > wmax) { const px = v.P.pel.x, live = S.marks.find(m => !m.hit && m.g === v.g), dir = live && live.x < px ? -1 : 1; if (dir > 0) { x0 = Math.max(x0, px - .95); x1 = Math.min(x1, x0 + wmax) } else { x1 = Math.min(x1, px + .95); x0 = Math.max(x0, x1 - wmax) } }
     let k = Math.min(V.w / (x1 - x0), V.h * (port ? .58 : .62) / top, V.h / (port ? 2.95 : 3.1)), x = (x0 + x1) / 2, y = 0;
-    if (mode === 'tale' || mode === 'end') { k = Math.min(V.w / 2.3, V.h / 3.3); x = v.P.pel.x + .1 } if (mode === 'film') { k = Math.min(V.w / 1.95, V.h / 2.9) * (rep.near ? 1.28 : 1); x = v.P.pel.x + .2; y = Math.max(0, v.P.pel.y - 1.15) * .75 }
-    const r = grab && grab.k !== 'look' ? 0 : 1 - Math.exp(-dt * (mode === 'film' ? 7 : mode === 'run' ? 8 : 6)); cam.k = lerp(cam.k === 1 ? k : cam.k, k, r * .8); cam.x = lerp(cam.x, x, r); cam.y = lerp(cam.y, y, r);
+    if (mode === 'tale' || mode === 'end') { k = Math.min(V.w / 2.3, V.h / 3.3); x = v.P.pel.x + .1 } if (mode === 'film') { // the replay keeps all of her in the picture, fingertips to pointed toes, and looks where she is going
+      let a = 9e9, b = -9e9, t = 0; for (const q of Sim.KEYS) { a = Math.min(a, v.P[q].x); b = Math.max(b, v.P[q].x); t = Math.max(t, v.P[q].y) } t += .14; const w = Math.max(port ? 1.9 : 3, (b - a) * 1.12 + .25), tall = port ? .52 : .60; y = Math.max(0, v.P.pel.y - 1.05) * .55; k = Math.min(V.w / w, V.h * tall / Math.max(1.75, t - y)) * (rep.near ? 1.05 : 1); x = (a + b) / 2 * .6 + v.P.pel.x * .4 + .12 * fd }
+    if (mode === 'film' && rep.i < 2) { cam.x = x; cam.y = y; cam.k = k } const r = grab && grab.k !== 'look' ? 0 : 1 - Math.exp(-dt * (mode === 'film' ? 7 : mode === 'run' ? 8 : 6)); cam.k = lerp(cam.k === 1 ? k : cam.k, k, r * .8); cam.x = lerp(cam.x, x, r); cam.y = lerp(cam.y, y, r);
     punch = Math.max(0, punch - dt * 2.4); V.s = cam.k * cam.z * (1 + (calm ? 0 : .11 * punch * punch)); V.x = cam.x + cam.ox; V.y = cam.y + cam.oy; V.floor = V.h * (mode === 'tale' ? .56 : port ? .7 : .78);
     let ya = cam.ty, pi = cam.tp; if (mode === 'film' || mode === 'end') { const q = rep ? rep.i / 60 : 0; ya = .62 * Math.sin(q * .33 + .5) + (rep && rep.near ? .12 : 0); pi = .07 + .06 * Math.sin(q * .21) } else if (mode === 'tale') { ya = .30; pi = .03 } else if (mode === 'run' && Math.abs(cam.ty) < .38) ya = cam.ty + cl(S.h.vx * .03, -.1, .1);
     const e = 1 - Math.exp(-dt * (grab && grab.k === 'look' ? 16 : 3.2)); cam.yaw = lerp(cam.yaw, ya, e); cam.pitch = lerp(cam.pitch, pi, e); shake = Math.max(0, shake - dt * 2.6); const sh = calm ? 0 : shake * shake * .035; V.x += Math.sin(tm * 71) * sh; V.y += Math.cos(tm * 83) * sh; Stage.look(V, cam.yaw, cam.pitch);
@@ -208,10 +210,10 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   let last = 0, tm = 0, flipD = .6, flipR = [0, 0, 1];
   const limit = k => { const i = LIMBS.indexOf(k) >= 0 ? LIMBS.indexOf(k) : JOINTS.indexOf(k); return i < 0 || !peek.strain ? 0 : peek.strain[[2, 3, 0, 1][i]] };
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; tm += dt; lag = lerp(lag, dt, .02); if (tm > 4 && lag > .026) { if (dcap > 1.5) { dcap = 1.4; size() } else if (!lite) lite = true; else if (dcap > .9) { dcap = Math.max(.9, dcap - .25); size() } if (lite) Stage.shadows(1024); if (dcap < 1) Stage.shadows(0); lag = 0; tm = 0 }
+    requestAnimationFrame(frame); const dt = cl((now - last) / 1000 || .016, 0, .05); /* a clock can step back; time in the game never does */ last = now; tm += dt; lag = lerp(lag, dt, .02); if (tm > 4 && lag > .026) { if (dcap > 1.5) { dcap = 1.4; size() } else if (!lite) lite = true; else if (dcap > .9) { dcap = Math.max(.9, dcap - .25); size() } if (lite) Stage.shadows(1024); if (dcap < 1) Stage.shadows(0); lag = 0; tm = 0 }
     if (after && after.typing && after.n < after.txt.length) { after.n = Math.min(after.txt.length, after.n + dt * 46); $('line').textContent = after.txt.slice(0, after.n | 0) }
     if (dirty) { dirty = false; if (mode === 'pose') plan() }
-    let rate = 0; if (mode === 'run') { slow = Math.max(0, slow - dt); const left = S.done >= 0 ? 1 : (run.T - run.t); stop = Math.max(0, stop - dt); rate = stop > 0 ? 0 : slow > 0 ? .3 : S.done >= 0 ? .75 : cl(.35 + left * 5, .35, 1); advance(dt * rate) } else if (mode === 'back') doBack(dt); else if (mode === 'film') { rate = rep.near ? .38 : 1; playFilm(dt) }
+    let rate = 0; if (mode === 'run') { slow = Math.max(0, slow - dt); const left = S.done >= 0 ? 1 : (run.T - run.t); stop = Math.max(0, stop - dt); rate = stop > 0 ? 0 : slow > 0 ? .3 : S.done >= 0 ? .75 : cl(.35 + left * 5, .35, 1); advance(dt * rate) } else if (mode === 'back') doBack(dt); else if (mode === 'film') { playFilm(dt); rate = rep && rep.sp || 1 }
     const v = mode === 'back' && back ? viewFilm(Math.max(0, back.i)) : (mode === 'film' || mode === 'end') && rep ? viewFilm(rep.i) : { P: herP(), pal: S.pal && { P: Sim.palPts(S.pal), on: S.pal.on, held: S.pal.held }, who: S.who, obs: S.obs, bul: S.bul, t: S.t, g: S.g, dead: S.h.dead >= 0 };
     joy = Math.max(0, joy - dt * 1.1); pain = Math.max(0, pain - dt * .9); veil = Math.max(0, veil - dt * 1.5); if (inTab()) { drawTale(dt); return }
     camera(dt, v); Draw.stepBits(dt * (rate || .3)); flipT = Math.min(1, flipT + dt / (calm ? .01 : flipD));

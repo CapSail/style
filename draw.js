@@ -37,9 +37,21 @@ const Draw = (() => {
   const civP = q => { const u = cl(q.out, 0, 1), x = q.x + .10 * u, z = -.92 * u, p = (dx, y, dz) => [x + dx, y, z + dz]; return { civ: { pel: p(0, .93, 0), ch: p(0, 1.36, 0), hd: p(0, 1.6, 0), qN: p(0, .9, .09), kN: p(0, .48, .09), aN: p(0, .08, .09), qF: p(0, .9, -.09), kF: p(0, .48, -.09), aF: p(0, .08, -.09) } } };
   // going over a desk, a hand finds the top of it
   const over = (w, v) => { if (!w || !v.obs || !air(v.P)) return null; const d = v.obs.find(q => q.k === 'desk' && Math.abs(q.x - v.P.ch.x) < .62 && v.P.ch.y < q.h + 1.05); return d ? { N: [cl(v.P.ch.x + .06, d.x - .2, d.x + .2), d.h + .03, .20] } : null };
+  // Whoever she has woken dances with her: the same arms, the same plie, a breath later, each one a little later than the last. By the end the whole stage is moving to her.
+  let ECHO = [];
+  function echoIn(v) {
+    const P = v.P, d = P.dir || 1, A = (a, b) => Math.atan2((b.x - a.x) * d, a.y - b.y), l = ECHO[ECHO.length - 1]; if (l && (v.t < l.t || v.t - l.t > 1)) ECHO = []; if (l && v.t === l.t) return;
+    const R = q => { const s = A(P.ch, P['e' + q]), e = Sim.wrap(A(P['e' + q], P['h' + q]) - s); return [s < -1.6 ? s + 2 * Math.PI : s, cl(e, 0, 2.3)] }; ECHO.push({ t: v.t, a: [...R('N'), ...R('F'), cl(P.HR - P.R, -.4, .5), cl((.90 - P.pel.y) * 2.2, 0, .9), cl(P.pel.y - 1.05, 0, .5)] }); if (ECHO.length > 260) ECHO.shift();
+  }
+  const echoAt = t => { let i = ECHO.length - 1; while (i > 0 && ECHO[i].t > t) i--; return ECHO[i].a };
+  const WK = {}, WZ = {}; // each woken dancer's own arms, always easing
+  function dancing(q, i, v, dt) {
+    const e = echoAt(v.t - .22 - (i % 4) * .13), T = [.06 + e[5] * .75, .06 + e[5] * 1.45, .02, -.16 + e[5] * .6 - e[6] * .9, .10 + e[5] * 1.35, .35 + e[6], ...e.slice(0, 5)], K = WK[i] = WK[i] && WK[i].t <= v.t && v.t - WK[i].t < 1 ? WK[i] : { a: T.slice() }; K.t = v.t;
+    K.a = K.a.map((r, j) => r + (T[j] - r) * (1 - Math.exp(-dt * 6.5))); return K.a;
+  }
   function people(w, v, o) {
     if (w && v.obs && v.obs.length && !v.dead) v = { ...v, P: Object.assign(Sim.clear(v.P, v.obs), { z: 0 }) };
-    const out = [], now = performance.now() / 1000, dt = o.dt || 1 / 60;
+    const out = [], now = performance.now() / 1000, dt = o.dt || 1 / 60; echoIn(v);
     const near = v.who.map(q => q.life != null && q.life !== w ? null : q.rag && w ? Sim.ragPts(q.rag, q.dir) : q.hitT >= 0 && !w ? null : Sim.whoPts(q)), pal = v.pal && Math.abs(v.pal.P.pel.x - V.x) < 7 ? v.pal.P : null, zs = roomy([v.P, pal, ...near], v.pal && v.pal.on ? .38 : .36, dt);
     const hero = heroSk = Stage.skeleton(v.P, { world: w, keep: arm('her' + w), dt, air: air(v.P), breath: Math.sin(now * 1.7), open: o.open, eye: eyes(o.eye, dt), tilt: Math.sin(now * .61) * .03, grab: over(w, v), clear: [...(pal ? [{ ...pal, z: zs[1] }] : []), ...near.map((P, i) => P && !v.who[i].rag ? { ...P, z: zs[i + 2] } : null).filter(Boolean)].filter(P => Math.abs(P.pel.x - v.P.pel.x) < 1.4).concat((w && v.obs || []).filter(q => q.k === 'civ' && Math.abs(q.x - v.P.pel.x) < 1.4).map(civP)).flatMap(P => P.civ ? Stage.solidOf({ J: P.civ }) : Stage.trunkOf(P)) }), around = P => Math.abs(P.pel.x - v.P.pel.x) < 1.4 ? Stage.solidOf(hero) : null;
     const hc = Stage.cloth(w ? 'herR' : 'her', hero, dt, !!w);
@@ -50,11 +62,11 @@ const Draw = (() => {
       if (q.life != null && q.life !== w) return; // each room has its own people
       if (Math.abs(q.x - V.x) > V.w / V.s * .75 + 2.2) return; let P;
       if (q.rag && w) P = Sim.ragPts(q.rag, q.dir);
-      else if (q.hitT >= 0 && !w) { const u = cl((v.t - q.hitT) / .9, 0, 1), e = u * u * (3 - 2 * u); P = stand(q.x + .5 * e, Math.sin(u * Math.PI) * .10, .55 * e, q.a.map((r, j) => lerp(r, BOW[j], e)), q.dir); P.yaw = -u * Math.PI * .9 * q.dir }
+      else if (q.hitT >= 0 && !w) { const u = cl((v.t - q.hitT) / .9, 0, 1), e = u * u * (3 - 2 * u); P = stand(q.x + .5 * e, Math.sin(u * Math.PI) * .10, .55 * e, q.a.map((r, j) => lerp(r, BOW[j], e)), q.dir); const c = cl((v.t - q.hitT - .55) / .8, 0, 1), s = c * c * (3 - 2 * c); if (s > 0) { const D = dancing(q, i, v, dt); P = stand(q.x + .5 * e + (i % 2 ? .34 : -.42) * s, Math.sin(u * Math.PI) * .10 * (1 - s), .55 * e * (1 - s), q.a.map((r, j) => lerp(lerp(r, BOW[j], e), D[j], s)), q.dir) } P.yaw = -u * Math.PI * .9 * q.dir * (1 - s * .72) } // a bow to her, and then she joins the dance
       else { const b = Math.sin(now * 1.4 + q.x) * .025; P = Sim.whoPts({ ...q, lean: (q.lean || 0) + b * .4, a: q.a.map((r, j) => r + (j > 5 ? b : 0)) }) }
       if (!q.rag && P.tw == null) P.tw = cl((q.a[6] - q.a[8]) * .30, -.45, .45); // the shoulder follows the fist
       const down = q.rag && w && P.ch.y < .55 && P.pel.y < .55 ? 1 : 0; DN[i] = q.rag ? (DN[i] || 0) + (down - (DN[i] || 0)) * (1 - Math.exp(-dt * 5)) : 0; // whoever is down lies clear of her feet
-      P.z = Math.min(zs[i + 2] || 0, -(.46 + (i % 2) * .16) * DN[i]); const sk = Stage.skeleton(P, { world: w, keep: q.rag ? null : arm('who' + i), dt, clear: q.rag ? null : around(P), wt: w && q.st === 'idle' && q.g > v.g ? .9 : .3, breath: Math.sin(now * 1.6 + i), eye: q.hitT >= 0 && w ? null : hero.O.head.o, tilt: Math.sin(now * .7 + i * 2) * .04 });
+      P.z = Math.min(zs[i + 2] || 0, -(.46 + (i % 2) * .16) * DN[i]); if (!w && q.hitT >= 0) { const u = cl((v.t - q.hitT) / 1.1, 0, 1), e = u * u * (3 - 2 * u); P.z = lerp(WZ[i] || 0, -.72 - (i % 3) * .34, e) } else if (!w) WZ[i] = P.z; /* once she is awake she falls in behind: the front of the stage is Style's */ const sk = Stage.skeleton(P, { world: w, keep: q.rag ? null : arm('who' + i), dt, clear: q.rag ? null : around(P), wt: w && q.st === 'idle' && q.g > v.g ? .9 : .3, breath: Math.sin(now * 1.6 + i), eye: q.hitT >= 0 && w ? null : hero.O.head.o, tilt: Math.sin(now * .7 + i * 2) * .04 });
       const fe = { ease: loosen('w' + i, q.rag || ['reel', 'fold', 'trip', 'open'].includes(q.st) ? 1 : q.g > v.g ? .9 : 0, dt), feel: ease('w' + i + w, w ? manFeel(q, v) : q.hitT >= 0 ? [.3, 1, 0, 0, 0, .2] : [.15, .30 + .1 * (i % 3)], dt, 11), eye: hero.O.head.o };
       if (w) out.push({ mesh: 'man', sk, opt: o.lite ? { ...GUARD[i % 3], far: true } : { ...GUARD[i % 3], ...fe }, mirror: !o.lite && Math.abs(q.x - V.x) < 2.5 }); else { const k = CORPS[i % 4]; out.push({ mesh: 'bal', sk, opt: o.lite ? { ...k, far: true } : { ...k, ...fe }, tint: k.tint, skirt: Stage.cloth('who' + i, sk, dt, false), mirror: false }) }
       if (q.shoot && q.hitT < 0) { const h = sk.J.hN; props.push({ k: w ? 'gun' : 'rose', p: [h[0] + q.dir * .04, h[1] + .01, h[2]], d: q.dir }) }

@@ -1,9 +1,10 @@
 // STYLE, Part One, chapter one: "The half". Seven scenes, both lives.
+// mood: how she dances tonight. up = how high her free arms go (degrees), soft = how round, back = how far her head falls back. sore = how much the foot gives, 0 to 1
 // words: [who, line, shot]. No who means it is inside her head. A shot stays until the next one changes it.
 // shot: { at: place (0 stage, 1 bank, 2 street), snow, her/luca/teo/ilse/bird/dov/wren: [x, pose, turn, extra], cam: [x, y, metres high, orbit, tilt] }
 const CHAPTER1 = {
   name: 'The half', scenes: [
-    { name: 'The half', world: 0, flip: 'none', film: false, bare: true,
+    { name: 'The half', mood: { up: -16, soft: 10 }, sore: .35, world: 0, flip: 'none', film: false, bare: true,
       stage: [[['light', .5, 1.86]], [['light', .72, 1.32]], [['hips', .05, .6]], [['light', -.78, 1.05, { hold: 1 }]], [['turn', .1, 1]], [['light', 1.9, 2.4]]],
       open: [
         ['', 'Thirty-five minutes to curtain. They call it the half. Nobody has ever explained the missing five.', { at: 0, her: [0, 'tie', -20], cam: [.1, .95, 2.5, .35, .04] }],
@@ -23,7 +24,7 @@ const CHAPTER1 = {
         ['', 'Every night for nine years he has warmed my hands between his before we go on. His are colder. We have never once discussed it.', { her: [.14, 'give', 0], luca: [.80, 'warm', 0], cam: [.47, 1.13, 1.0, -.16, .16, 1] }],
         ['Stage manager', 'Places, please. Places.', { cam: [.46, 1.35, 3.0, -.3, .03] }]] },
 
-    { name: 'Places', world: 0, flip: 'none',
+    { name: 'Places', mood: { up: 0, soft: 4 }, sore: .2, world: 0, flip: 'none',
       stage: [[['who', 1.15, 'high']], [['light', 2.0, 1.95], ['who', 2.75, 'lunge']], [['turn', 3.4, 2]], [['light', 4.9, 2.45]], [['life', 1], ['who', 6.9, 'guard']], [['desk', 8.8, 0]], [['who', 10.9, 'lunge']], [['who', 12.7, 'guard'], ['who', 13.6, 'high']], [['light', 15.2, 2.4]], [['life', 0], ['who', 17.0, 'passe'], ['light', 17.5, 1.95]], [['light', 19.2, 2.5]], [['who', 20.6, 'high'], ['who', 21.2, 'back']]],
       open: [
         ['', 'The curtain goes up like someone breathing in.', { at: 0, her: [0, 'ready', 0], cam: [.1, 1.3, 3.4, -.55, .02] }],
@@ -38,7 +39,7 @@ const CHAPTER1 = {
         ['Luca', 'No. You were smiling.'],
         ['', 'He said it like he\u2019d found a crack in a cup.', { luca: null, her: [0, 'stand', -30], cam: [.02, 1.56, .95, .15, 0] }]] },
 
-    { name: 'His hands', world: 0, flip: 'none', stay: 9,
+    { name: 'His hands', mood: { up: -6, soft: 14, back: .06 }, sore: .45, world: 0, flip: 'none', stay: 9,
       stage: [[['light', .5, 1.9]], [['hand', 1.5, 4]], [['light', -.05, 1.42]], [['hips', 1.2, .58]], [['light', 2.2, 2.83]], [['life', 1], ['who', 4.8, 'guard']], [['desk', 6.7, 1]], [['civ', 8.6, 0]], [['who', 10.3, 'guard'], ['who', 11.2, 'lunge']], [['hand', 12.8, 9]], [['light', 13.6, 2.83]], [['life', 0], ['light', 12.75, 1.4, { hold: 1.2 }]], [['turn', 14.2, 2]], [['light', 15.4, 2.85]]],
       open: [
         ['', 'The pas de deux. People think it\u2019s about love. It\u2019s about weight.', { at: 0, her: [0, 'ready', 0], luca: [1.5, 'offer', 0], cam: [.75, 1.2, 2.9, -.35, .03] }],
@@ -79,7 +80,7 @@ const CHAPTER1 = {
         ['', 'He laughs through his nose. It\u2019s the worst laugh in the world. I would rob every bank there is to stand next to it.', { teo: [-.6, 'laugh', 34], cam: [-.3, 1.45, 1.7, .1, .02] }],
         ['', 'And then the bell. Five minutes to the second act.', { at: 0, teo: null, her: [0, 'tie', -10], cam: [.05, 1.0, 2.4, .5, .03] }]] },
 
-    { name: 'On purpose', world: 0, flip: 'none',
+    { name: 'On purpose', mood: { up: 12, soft: 0 }, sore: .8, world: 0, flip: 'none',
       stage: [[['light', 1.7, 2.4]], [['who', 3.0, 'high']], [['light', 4.7, 2.5]], [['life', 1], ['civ', 6.5, 0]], [['who', 8.3, 'guard']], [['desk', 10.2, 1]], [['who', 13.3, 'offer', 1]], [['who', 14.9, 'guard']], [['light', 16.6, 2.4]], [['life', 0], ['light', 15.9, 1.1, { hold: 1 }]], [['who', 20.1, 'offer', 1]], [['turn', 21.3, 3]], [['light', 23.1, 2.55]]],
       open: [
         ['', 'I\u2019ve worked it out. It isn\u2019t the turns. It isn\u2019t the balances. It\u2019s when I leave the ground. I go up in one life and come down in the other, and I stay until it\u2019s done.', { at: 0, her: [0, 'stand', -30], cam: [.02, 1.55, 1.05, .25, .01] }],
@@ -93,7 +94,7 @@ const CHAPTER1 = {
         ['', 'I\u2019ve hurt like this for a role. I\u2019ve hurt like this for a review.'],
         ['', 'It\u2019s embarrassing, how much easier it is to do it for him.', { her: [0, 'spent', -20], cam: [.03, 1.42, 1.15, .2, .01] }]] },
 
-    { name: 'Eight counts', world: 1, flip: 'none', stay: 2,
+    { name: 'Eight counts', mood: { up: 10, soft: 4 }, sore: .5, world: 1, flip: 'none', stay: 2,
       stage: [[['who', 1.9, 'guard'], ['who', 2.9, 'high', { tough: 1.35 }]], [['desk', 4.9, 1]], [['who', 8.2, 'offer', 1]], [['civ', 9.9, 1]], [['light', 11.6, 2.35], ['who', 12.6, 'guard']], [['life', 0], ['who', 14.4, 'high'], ['light', 15.0, 1.9]], [['turn', 15.8, 2]], [['who', 17.2, 'lunge']], [['light', 18.9, 2.45]], [['life', 1], ['hand', 20.8]], [['light', 21.6, 2.83]], [['gate', 24.0]], [['who', 25.8, 'guard'], ['who', 26.7, 'lunge', { tough: 1.4 }], ['who', 27.6, 'high', { tough: 1.8 }], ['exit', 29.4]]],
       open: [
         ['Dov', 'There\u2019s six of them. Why are there six of them?', { at: 1, her: [0, 'stand', 0], dov: [-1.0, 'fold', 34], teo: [.85, 'pockets', 34], cam: [-.05, 1.35, 2.9, .15, .03] }],
@@ -109,7 +110,7 @@ const CHAPTER1 = {
         ['Teo', 'Style. What are you doing?', { teo: [-1.0, 'pockets', 34], cam: [-.45, 1.4, 2.2, .1, .02] }],
         ['', 'He was rubbing his chest, just here, with the flat of his hand. He stopped when he saw me look.', { sound: 'heart', teo: [-.8, 'chest', 34], cam: [-.76, 1.46, 1.15, .2, .01] }]] },
 
-    { name: 'Four fifths of a second', world: 0, flip: 'none', stay: 4,
+    { name: 'Four fifths of a second', mood: { up: 22, soft: -4, back: .12 }, sore: 1, world: 0, flip: 'none', stay: 4,
       stage: [[['light', .5, 1.88]], [['light', 2.2, 2.4]], [['who', 3.9, 'high'], ['who', 4.6, 'lunge']], [['light', 6.4, 2.45]], [['life', 1], ['who', 8.4, 'guard']], [['desk', 10.2, 0]], [['who', 12.2, 'guard'], ['who', 13.0, 'lunge']], [['hand', 14.8, 5]], [['light', 15.6, 2.83]], [['life', 0], ['light', 14.0, 1.42]], [['turn', 16.2, 3]], [['light', 18.0, 2.5]], [['life', 1], ['who', 19.9, 'guard'], ['who', 20.7, 'lunge']], [['light', 22.4, 2.4]], [['life', 0], ['who', 24.0, 'high'], ['who', 24.6, 'passe'], ['who', 25.2, 'high']]],
       open: [
         ['', 'The finale. Everyone on. The floor shakes with it.', { at: 0, her: [0, 'ready', 0], luca: [-1.1, 'stand', 34], cam: [-.3, 1.2, 3.4, .5, .03] }],
