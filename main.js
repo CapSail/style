@@ -71,13 +71,14 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   const unpack = (a, b, u) => { if (a[34] !== b[34]) a = b; const o = { dir: a[34] || 1, R: lerp(a[0], b[0], u), HR: lerp(a[1], b[1], u) }; if (Math.abs(a[0] - b[0]) > 3) { o.R = b[0]; o.HR = b[1] } o.tw = lerp(a[33], b[33], u); o.yaw = Math.abs(a[2] - b[2]) > 2 ? b[2] : lerp(a[2], b[2], u); o.ab = [0, 1, 2, 3].map(i => lerp(a[3 + i], b[3 + i], u)); Sim.KEYS.forEach((k, i) => o[k] = { x: lerp(a[7 + i * 2], b[7 + i * 2], u), y: lerp(a[8 + i * 2], b[8 + i * 2], u) }); return o };
   const herP = () => S.h.rag ? Sim.ragPts(S.h.rag, S.h.rag.dir || 1) : Sim.pts(S.h);
   function shot(ev) {
-    return { p: packP(herP()), t: S.t, w: S.world, g: S.g, hits: S.hits, dead: S.h.dead >= 0, pal: S.pal && { p: packP(Sim.palPts(S.pal)), dir: S.pal.dir, on: S.pal.on, held: S.pal.held }, obs: S.obs.map(o => ({ ...o })), bul: S.bul.map(b => ({ x: b.x, y: b.y, vx: b.vx })), who: S.who.map(w => ({ x: w.x, dir: w.dir, lean: w.lean, a: w.a.slice(), shoot: w.shoot, g: w.g, hitT: w.hitT, tw: w.tw, st: w.st, hp: w.hp, rag: w.rag && { p: w.rag.p.map(q => ({ x: q.x, y: q.y })) } })), ev: ev || [] };
+    return { p: packP(herP()), t: S.t, w: S.world, g: S.g, hits: S.hits, dead: S.h.dead >= 0, pal: S.pal && { p: packP(Sim.palPts(S.pal)), dir: S.pal.dir, on: S.pal.on, held: S.pal.held }, obs: S.obs.map(o => ({ ...o })), bul: S.bul.map(b => ({ x: b.x, y: b.y, vx: b.vx })), who: S.who.map(w => ({ x: w.x, dir: w.dir, lean: w.lean, a: w.a.slice(), shoot: w.shoot, g: w.g, hitT: w.hitT, tw: w.tw, st: w.st, hp: w.hp, life: w.life, rag: w.rag && { p: w.rag.p.map(q => ({ x: q.x, y: q.y })) } })), ev: ev || [] };
   }
   const buzz = p => { if (mode === 'run' && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p) } catch { } };
   function happen(e, w) {
     const f = Sound.fx; switch (e[0]) {
       case 'hit': joy = 1; if (mode === 'run' && ++streak % 5 === 0) think('flow'); Draw.burst(e[1], e[2], e[3], e[4], w ? 14 : 22, w); if (w) { shake = .7; if (e[8]) { stop = e[8] === 'throw' ? .06 : .11; punch = 1; f.crack(1.2) } } f.hit(w, wake | 0); wake++; slow = w && e[8] ? .42 : .2; buzz(w ? 32 : 12); break;
-      case 'flip': shown = w; flipT = 0; flipAt = { x: e[1], y: e[2] + .3 }; theme(); f.flip(); Sound.room(w); break;
+      case 'flip': shown = w; flipT = 0; flipD = .6; flipAt = { x: e[1], y: e[2] + .3 }; theme(); f.flip(); Sound.room(w); break;
+      case 'cross': shown = w; flipT = 0; flipD = 1.7; flipAt = { x: e[1], y: e[2] + .3 }; theme(); f.flip(); Sound.room(w); joy = 1; slow = Math.max(slow, .9); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, r = .95 + Math.random() * .5; Draw.burst(e[1] + Math.cos(a) * r, e[2] + .3 + Math.sin(a) * r, Math.cos(a) * 3, Math.sin(a) * 3, 3, w, true) } buzz([10, 60, 24]); break; // the long way over: the new room opens out from her while she is still moving
       case 'crack': Draw.burst(e[1], e[2], e[3], e[4], 5, true); f.crack(e[5]); stop = .035 + .07 * Math.min(1, e[5]); slow = Math.min(.2, .06 + e[5] * .14); shake = .3 + e[5] * .5; punch = Math.max(punch, .35 + e[5] * .5); buzz(10 + 22 * e[5]); break;
       case 'guarded': f.block(); shake = .2; stop = .03; Draw.burst(e[1], e[2], 0, 0, 3, true); break;
       case 'struck': pain = 1.3; f.struck(); shake = .9; stop = .09; slow = .16; punch = .6; buzz([18, 30, 40]); streak = 0; if (mode === 'run') think('struck'); break;
@@ -95,10 +96,11 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     run.acc += dt; let evs = [], n = 0;
     while (run.acc >= Sim.DT && n++ < 24) {
       run.acc -= Sim.DT; run.t += Sim.DT; Sim.step(S); const k = Math.floor(S.t * 4); if (k !== lastTick) { lastTick = k; Sound.tick(k, S.world) }
-      for (const e of S.ev) { evs.push(e); happen(e, S.world) }
+      for (const e of S.ev) { evs.push(e); happen(e, S.world); if (e[0] === 'cross') run.over = run.t + 1.3 }
       run.k = (run.k || 0) + 1; if (run.k % 2 === 0) { film.push(shot(evs)); evs = [] }
       if (S.h.dead >= 0 && S.t - S.h.dead > .75) { startBack(1); return }
       if (S.done >= 0) { if (S.t - S.done > 1.5 && S.h.ground) { if (evs.length) film.push(shot(evs)); finish(); return } if (run.t >= run.T) { Sim.beginTurn(S); run.T = run.t + .5 } }
+      else if (run.over && S.h.dead < 0 && run.t < run.over && !(S.h.ground && flipT >= .98)) { if (run.t >= run.T - 1e-6) { if (S.h.ground) Sim.beginTurn(S); run.T = run.t + .5 } } // crossing: she finishes the move and lands in the new room before anyone takes hold of her
       else if (S.h.dead < 0 && run.t >= run.T - 1e-6) { if (evs.length) film.push(shot(evs)); run = null; pose(); if (holdGo) go(); return }
     }
   }
@@ -110,7 +112,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   function finish() { run = null; $('bar').hidden = true; $('say').textContent = ''; $('say').classList.remove('on'); mode = 'wait'; if (!free && SC().film === false) { curtain = setTimeout(() => $('next').onclick(), 900); return } curtain = setTimeout(watch, 500) }
   function watch() {
     if (film.length < 4) return; mode = 'film'; rep = { i: 0, cut: -1, z: 1 }; shown = film[0].w; flipT = 1; theme(); wake = 0; erupt = 0; lastTick = -1; $('bar').hidden = true; $('tools').hidden = true; $('end').hidden = true; $('top').hidden = true; Sound.start(); Sound.open(true);
-    rep.beats = []; film.forEach((f, i) => f.ev.forEach(e => (e[0] === 'hit' || e[0] === 'flip') && rep.beats.push(i)));
+    rep.beats = []; film.forEach((f, i) => f.ev.forEach(e => (e[0] === 'hit' || e[0] === 'flip' || e[0] === 'cross') && rep.beats.push(i)));
   }
   function playFilm(dt) {
     const near = rep.beats.some(b => rep.i > b - 13 && rep.i < b + 9), sp = near ? .38 : 1; rep.near = near; const was = rep.i | 0; rep.i += dt * 60 * sp;
@@ -203,7 +205,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     let ya = cam.ty, pi = cam.tp; if (mode === 'film' || mode === 'end') { const q = rep ? rep.i / 60 : 0; ya = .62 * Math.sin(q * .33 + .5) + (rep && rep.near ? .12 : 0); pi = .07 + .06 * Math.sin(q * .21) } else if (mode === 'tale') { ya = .30; pi = .03 } else if (mode === 'run' && Math.abs(cam.ty) < .38) ya = cam.ty + cl(S.h.vx * .03, -.1, .1);
     const e = 1 - Math.exp(-dt * (grab && grab.k === 'look' ? 16 : 3.2)); cam.yaw = lerp(cam.yaw, ya, e); cam.pitch = lerp(cam.pitch, pi, e); shake = Math.max(0, shake - dt * 2.6); const sh = calm ? 0 : shake * shake * .035; V.x += Math.sin(tm * 71) * sh; V.y += Math.cos(tm * 83) * sh; Stage.look(V, cam.yaw, cam.pitch);
   }
-  let last = 0, tm = 0, flipR = [0, 0, 1];
+  let last = 0, tm = 0, flipD = .6, flipR = [0, 0, 1];
   const limit = k => { const i = LIMBS.indexOf(k) >= 0 ? LIMBS.indexOf(k) : JOINTS.indexOf(k); return i < 0 || !peek.strain ? 0 : peek.strain[[2, 3, 0, 1][i]] };
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; tm += dt; lag = lerp(lag, dt, .02); if (tm > 4 && lag > .026) { if (dcap > 1.5) { dcap = 1.4; size() } else if (!lite) lite = true; else if (dcap > .9) { dcap = Math.max(.9, dcap - .25); size() } if (lite) Stage.shadows(1024); if (dcap < 1) Stage.shadows(0); lag = 0; tm = 0 }
@@ -212,7 +214,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     let rate = 0; if (mode === 'run') { slow = Math.max(0, slow - dt); const left = S.done >= 0 ? 1 : (run.T - run.t); stop = Math.max(0, stop - dt); rate = stop > 0 ? 0 : slow > 0 ? .3 : S.done >= 0 ? .75 : cl(.35 + left * 5, .35, 1); advance(dt * rate) } else if (mode === 'back') doBack(dt); else if (mode === 'film') { rate = rep.near ? .38 : 1; playFilm(dt) }
     const v = mode === 'back' && back ? viewFilm(Math.max(0, back.i)) : (mode === 'film' || mode === 'end') && rep ? viewFilm(rep.i) : { P: herP(), pal: S.pal && { P: Sim.palPts(S.pal), on: S.pal.on, held: S.pal.held }, who: S.who, obs: S.obs, bul: S.bul, t: S.t, g: S.g, dead: S.h.dead >= 0 };
     joy = Math.max(0, joy - dt * 1.1); pain = Math.max(0, pain - dt * .9); veil = Math.max(0, veil - dt * 1.5); if (inTab()) { drawTale(dt); return }
-    camera(dt, v); Draw.stepBits(dt * (rate || .3)); flipT = Math.min(1, flipT + dt / (calm ? .01 : .6));
+    camera(dt, v); Draw.stepBits(dt * (rate || .3)); flipT = Math.min(1, flipT + dt / (calm ? .01 : flipD));
     const w = shown = Math.min(1, shown), hot = grab && grab.k !== 'look' ? grab.k : null, lim = hot && limit(hot), o = { bare: !free && SC().bare, lite, wake, erupt, dt: dt * (mode === 'run' || mode === 'film' ? Math.max(rate, .35) : 1), hi: null, joy: mode === 'film' ? 0 : joy, pain: S.h.dead >= 0 && mode !== 'film' ? 1 : pain };
     if (mode === 'pose' || mode === 'run') { // her eyes go where her body is about to go
       const foe = w ? Sim.rival(S) : null, hand = hot && hot !== 'spin' && peek && peek.ghost[hot], m = S.marks.filter(m => !m.hit && m.g === S.g).sort((a, b) => Math.abs(a.x - S.h.x) - Math.abs(b.x - S.h.x))[0];

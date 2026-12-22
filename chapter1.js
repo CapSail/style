@@ -23,29 +23,29 @@ const CHAPTER1 = {
         ['', 'Every night for nine years he has warmed my hands between his before we go on. His are colder. We have never once discussed it.', { her: [.14, 'give', 0], luca: [.80, 'warm', 0], cam: [.47, 1.13, 1.0, -.16, .16, 1] }],
         ['Stage manager', 'Places, please. Places.', { cam: [.46, 1.35, 3.0, -.3, .03] }]] },
 
-    { name: 'Places', world: 0, flip: 'air',
-      stage: [[['who', 1.15, 'high']], [['light', 2.0, 1.95], ['who', 2.75, 'lunge']], [['light', 4.5, 2.45]], [['turn', 5.4, 2]], [['who', 6.6, 'passe'], ['light', 7.1, 1.95]], [['light', 9.0, 2.5]], [['who', 10.2, 'high'], ['who', 10.8, 'back']]],
+    { name: 'Places', world: 0, flip: 'none',
+      stage: [[['who', 1.15, 'high']], [['light', 2.0, 1.95], ['who', 2.75, 'lunge']], [['turn', 3.4, 2]], [['light', 4.9, 2.45]], [['life', 1], ['who', 6.9, 'guard']], [['desk', 8.8, 0]], [['who', 10.9, 'lunge']], [['who', 12.7, 'guard'], ['who', 13.6, 'high']], [['light', 15.2, 2.4]], [['life', 0], ['who', 17.0, 'passe'], ['light', 17.5, 1.95]], [['light', 19.2, 2.5]], [['who', 20.6, 'high'], ['who', 21.2, 'back']]],
       open: [
         ['', 'The curtain goes up like someone breathing in.', { at: 0, her: [0, 'ready', 0], cam: [.1, 1.3, 3.4, -.55, .02] }],
         ['', 'Two thousand people. I can\u2019t see one of them. That\u2019s the kindest thing about the light.', { cam: [.02, 1.55, 1.1, .35, 0] }],
         ['', 'There are twenty-four girls behind me who would die for this, and they don\u2019t know yet that it\u2019s an offer.']],
-      mid: ['Everyone here is part of it. Touch her hand and she wakes.', 'Two things at once. An arm for the light, a leg for her. Or one after the other. The music waits for me.', 'Leap.', 'What was that? No. Count. Two turns, Style. Finish the phrase.', 'It was warm. The floor was marble. I was wearing boots.', 'Again. Higher. Stay up.', 'Somebody laughed. In there. I know that laugh.'],
+      mid: ['Everyone here is part of it. Touch her hand and she wakes.', 'Two things at once. An arm for the light, a leg for her. Or one after the other. The music waits for me.', 'Two turns. Finish the phrase.', 'Leap.', 'This isn\u2019t the stage. Marble. Boots. There\u2019s a man in a suit, and my foot already knows. Drag it through him.', 'A desk. Pull my hips up and over, like a grand jet\u00e9 with somewhere to be.', 'Same count as the girls. Two, three, and touch.', 'Two more. I have never done this. I know every step.', 'Somebody laughed. In here. I know that laugh. Up, and I\u2019ll see him.', 'No. The floor\u2019s red again. She\u2019s waiting for my hand. Count, Style.', 'It\u2019s still the same eight bars. Again. Higher.', 'Finish it. Smile. Nobody saw me go.'],
       close: [
-        ['', 'A leap is four fifths of a second. I\u2019ve had it measured. A man came with a machine.', { at: 0, her: [0, 'spent', -20], cam: [.05, 1.4, 1.6, .3, .02] }],
-        ['', 'You can\u2019t go anywhere in four fifths of a second.'],
+        ['', 'I was gone for the length of a robbery. I fought four men. I climbed a desk.', { at: 0, her: [0, 'spent', -20], cam: [.05, 1.4, 1.6, .3, .02] }],
+        ['', 'A leap is four fifths of a second. I\u2019ve had it measured. You can\u2019t go anywhere in four fifths of a second.'],
         ['Luca', 'You all right?', { luca: [-.85, 'stand', 34], cam: [-.35, 1.4, 2.2, .2, .02] }],
         ['Style', 'Was I late?'],
         ['Luca', 'No. You were smiling.'],
         ['', 'He said it like he\u2019d found a crack in a cup.', { luca: null, her: [0, 'stand', -30], cam: [.02, 1.56, .95, .15, 0] }]] },
 
-    { name: 'His hands', world: 0, flip: 'air', stay: 9,
-      stage: [[['light', .5, 1.9]], [['hand', 1.5]], [['light', -.05, 1.42]], [['hips', 1.2, .58]], [['light', 2.2, 2.83]], [['turn', 2.9, 2]], [['light', 1.55, 1.4, { hold: 1.2 }]], [['light', 4.0, 2.85]]],
+    { name: 'His hands', world: 0, flip: 'none', stay: 9,
+      stage: [[['light', .5, 1.9]], [['hand', 1.5, 4]], [['light', -.05, 1.42]], [['hips', 1.2, .58]], [['light', 2.2, 2.83]], [['life', 1], ['who', 4.8, 'guard']], [['desk', 6.7, 1]], [['civ', 8.6, 0]], [['who', 10.3, 'guard'], ['who', 11.2, 'lunge']], [['hand', 12.8, 9]], [['light', 13.6, 2.83]], [['life', 0], ['light', 12.75, 1.4, { hold: 1.2 }]], [['turn', 14.2, 2]], [['light', 15.4, 2.85]]],
       open: [
         ['', 'The pas de deux. People think it\u2019s about love. It\u2019s about weight.', { at: 0, her: [0, 'ready', 0], luca: [1.5, 'offer', 0], cam: [.75, 1.2, 2.9, -.35, .03] }],
         ['Luca', 'Breathe with me. In for two.', { cam: [1.42, 1.54, 1.2, -.45, .01] }],
         ['', 'He has dropped me exactly once. We were twenty. He sat outside my hospital room for two days and wouldn\u2019t come in.'],
         ['', 'I have never told him it was my fault.', { cam: [.0, 1.55, 1.05, .3, .01] }]],
-      mid: ['Arm first. Let him see it coming.', 'His hand is out. Take it.', 'One leg long behind me, into the light. He has me. I can lean further than I\u2019d dare alone.', ['Luca', 'Down. I\u2019ve got you. Further.'], 'Now up and away. Give him the weight. All of it.', 'Those weren\u2019t Luca\u2019s hands.', ['Luca', 'Hold it there. Let them look.'], 'Once more, up. I want to see whose they are.'],
+      mid: ['Arm first. Let him see it coming.', 'His hand is out. Take it.', 'One leg long behind me, into the light. He has me. I can lean further than I\u2019d dare alone.', ['Luca', 'Down. I\u2019ve got you. Further.'], 'Now up and away. Give him the weight. All of it.', ['Teo', 'There. Down you come. One at the vault door, he hasn\u2019t seen us.'], 'Those weren\u2019t Luca\u2019s hands. Over the desk. Think later.', 'She\u2019s only here to pay something in. Turn around her. Gently.', 'Two at the vault. One arm for him, one leg for him. It\u2019s a pas de trois.', ['Teo', 'That\u2019s it. That\u2019s the bag. Style, here, hand!'], ['Teo', 'Up. I\u2019ve got you. I\u2019ve always got you.'], ['Luca', 'Hold it there. Let them look.'], 'Red curtain. Violins. My hands smell of somebody else\u2019s gloves. Two turns.', 'Once more, up. I want to see whose they are.'],
       close: [
         ['Luca', 'You went heavy.', { at: 0, her: [.0, 'lean', 0], luca: [.56, 'hold', 0], cam: [.25, 1.45, 1.35, .15, .02] }],
         ['Style', 'I\u2019m tired.'],
@@ -79,22 +79,22 @@ const CHAPTER1 = {
         ['', 'He laughs through his nose. It\u2019s the worst laugh in the world. I would rob every bank there is to stand next to it.', { teo: [-.6, 'laugh', 34], cam: [-.3, 1.45, 1.7, .1, .02] }],
         ['', 'And then the bell. Five minutes to the second act.', { at: 0, teo: null, her: [0, 'tie', -10], cam: [.05, 1.0, 2.4, .5, .03] }]] },
 
-    { name: 'On purpose', world: 0, flip: 'air',
-      stage: [[['light', 1.7, 2.4]], [['who', 3.0, 'high']], [['light', 4.7, 2.5]], [['light', 4.0, 1.1, { hold: 1 }]], [['who', 8.2, 'offer', 1]], [['light', 10.2, 2.5]], [['turn', 11.2, 3]], [['light', 13, 2.55]]],
+    { name: 'On purpose', world: 0, flip: 'none',
+      stage: [[['light', 1.7, 2.4]], [['who', 3.0, 'high']], [['light', 4.7, 2.5]], [['life', 1], ['civ', 6.5, 0]], [['who', 8.3, 'guard']], [['desk', 10.2, 1]], [['who', 13.3, 'offer', 1]], [['who', 14.9, 'guard']], [['light', 16.6, 2.4]], [['life', 0], ['light', 15.9, 1.1, { hold: 1 }]], [['who', 20.1, 'offer', 1]], [['turn', 21.3, 3]], [['light', 23.1, 2.55]]],
       open: [
-        ['', 'I\u2019ve worked it out. It isn\u2019t the turns. It isn\u2019t the balances. It\u2019s only while I\u2019m in the air.', { at: 0, her: [0, 'stand', -30], cam: [.02, 1.55, 1.05, .25, .01] }],
+        ['', 'I\u2019ve worked it out. It isn\u2019t the turns. It isn\u2019t the balances. It\u2019s when I leave the ground. I go up in one life and come down in the other, and I stay until it\u2019s done.', { at: 0, her: [0, 'stand', -30], cam: [.02, 1.55, 1.05, .25, .01] }],
         ['Ilse', 'There is a new step in your variation.', { ilse: [-1.3, 'fold', 10], cam: [-.55, 1.15, 2.6, .3, .03] }],
         ['Style', 'Is there?'],
         ['Ilse', 'There are three. They are all the same step.'],
         ['', 'She looked at my foot for as long as you\u2019d look at a clock.', { cam: [.18, .28, .95, .3, .08] }]],
-      mid: ['Hello?', 'Bow to her. Touch her hand. Be a person for four counts.', 'There. He\u2019s eating a sandwich. He\u2019s telling them a story.', 'Hold still. Balance. Let the foot shout. Nobody can hear it but me.', 'Roses, already. They throw them straight at your heart. Under them, or over.', 'I missed the middle. He was doing the voices.', 'Three. Give them three. They love three.', 'Higher. Nobody has ever stopped a dancer for jumping higher.'],
+      mid: ['Hello? Anyone?', 'Bow to her. Touch her hand. Be a person for four counts.', 'Now. Up. And this time I\u2019m going on purpose.', 'There. He\u2019s eating a sandwich on the job. He\u2019s telling them a story. Around her, quietly.', 'He\u2019ll shout if I let him. So I won\u2019t let him.', 'I put a hand on the desk and I feel nothing in my foot. Nothing at all. Over.', 'He aims before he fires. Hips under it, or go over.', 'Last one. Teo\u2019s doing the voices. I want to hear the end.', 'Not yet. Not yet. One more second. Oh, the light.', 'Hold still. Balance. There it is, there\u2019s the foot. It shouts. Nobody can hear it but me.', 'Roses, already. They throw them straight at your heart. Under them, or over.', 'I missed the end of the story. Three. Give them three. They love three.', 'Higher. Nobody has ever stopped a dancer for jumping higher.'],
       close: [
         ['', 'The heat has an edge now. A coin has an edge.', { at: 0, her: [0, 'tie', -20], cam: [.2, .32, 1.1, .3, .08] }],
         ['', 'I\u2019ve hurt like this for a role. I\u2019ve hurt like this for a review.'],
         ['', 'It\u2019s embarrassing, how much easier it is to do it for him.', { her: [0, 'spent', -20], cam: [.03, 1.42, 1.15, .2, .01] }]] },
 
     { name: 'Eight counts', world: 1, flip: 'none', stay: 2,
-      stage: [[['who', 1.9, 'guard'], ['who', 2.9, 'high', { tough: 1.35 }]], [['desk', 4.9, 1]], [['who', 8.2, 'offer', 1]], [['civ', 9.9, 1]], [['light', 11.6, 2.35], ['who', 12.6, 'guard']], [['hand', 14.4]], [['light', 15.2, 2.83]], [['gate', 17.6]], [['who', 19.4, 'guard'], ['who', 20.3, 'lunge', { tough: 1.4 }], ['who', 21.2, 'high', { tough: 1.8 }], ['exit', 23.0]]],
+      stage: [[['who', 1.9, 'guard'], ['who', 2.9, 'high', { tough: 1.35 }]], [['desk', 4.9, 1]], [['who', 8.2, 'offer', 1]], [['civ', 9.9, 1]], [['light', 11.6, 2.35], ['who', 12.6, 'guard']], [['life', 0], ['who', 14.4, 'high'], ['light', 15.0, 1.9]], [['turn', 15.8, 2]], [['who', 17.2, 'lunge']], [['light', 18.9, 2.45]], [['life', 1], ['hand', 20.8]], [['light', 21.6, 2.83]], [['gate', 24.0]], [['who', 25.8, 'guard'], ['who', 26.7, 'lunge', { tough: 1.4 }], ['who', 27.6, 'high', { tough: 1.8 }], ['exit', 29.4]]],
       open: [
         ['Dov', 'There\u2019s six of them. Why are there six of them?', { at: 1, her: [0, 'stand', 0], dov: [-1.0, 'fold', 34], teo: [.85, 'pockets', 34], cam: [-.05, 1.35, 2.9, .15, .03] }],
         ['Teo', 'Somebody\u2019s having a birthday.', { cam: [.82, 1.54, 1.1, -.2, .01] }],
@@ -102,22 +102,22 @@ const CHAPTER1 = {
         ['', 'I\u2019ll tell you something I have never told them. Every time we do this, I think: what if, at the end, somebody clapped?', { dov: null, teo: null, cam: [.02, 1.56, 1.0, .2, 0] }],
         ['', 'I don\u2019t want the money. I want a room on its feet for something I made.'],
         ['', 'Five. Six. Seven. Eight.', { her: [0, 'fight', 0], cam: [.05, 1.25, 2.3, -.3, .02] }]],
-      mid: ['The first one\u2019s mine. Hips, then shoulder, then the foot. It\u2019s a phrase. Finish it.', 'Over the desk. Hips up, and let the legs think of something.', 'He aims before he fires. Drop my hips under it, or go over.', 'He came in to pay a gas bill. Turn around him. Mind his hat.', 'Use the leap. Come down with a foot already in the sentence.', ['Teo', 'Here! I\u2019m here. Jump.'], ['Teo', 'Get him from up there. Show-off.'], 'They\u2019re shutting us in. Hips to the floor, and under.', 'The door\u2019s right there. Three, and they\u2019re all on the wrong beat. One at a time. Block, turn, answer.'],
+      mid: ['The first one\u2019s mine. Hips, then shoulder, then the foot. It\u2019s a phrase. Finish it.', 'Over the desk. Hips up, and let the legs think of something.', 'He aims before he fires. Drop my hips under it, or go over.', 'He came in to pay a gas bill. Turn around him. Mind his hat.', 'Use the leap. Come down with a foot already in the sentence.', 'They\u2019re clapping. Oh, they\u2019re clapping. Take her hand. Reach.', 'Two turns, for whoever\u2019s up there in the dark.', 'Wake her too. Everyone should be awake for this.', 'Up. Let them see all of it.', ['Teo', 'Style! Where did you go? Here! I\u2019m here. Jump.'], ['Teo', 'Get him from up there. Show-off.'], 'They\u2019re shutting us in. Hips to the floor, and under.', 'The door\u2019s right there. Three, and they\u2019re all on the wrong beat. One at a time. Block, turn, answer.'],
       close: [
         ['', 'It was so quiet afterwards.', { sound: 'heart', at: 1, her: [0, 'spent', -10], cam: [.1, 1.3, 3.2, -.45, .03] }],
         ['', 'I was standing with my arms open. I was waiting for something. I didn\u2019t know what.', { her: [0, 'open', -10], cam: [.05, 1.4, 2.1, .2, .01] }],
         ['Teo', 'Style. What are you doing?', { teo: [-1.0, 'pockets', 34], cam: [-.45, 1.4, 2.2, .1, .02] }],
         ['', 'He was rubbing his chest, just here, with the flat of his hand. He stopped when he saw me look.', { sound: 'heart', teo: [-.8, 'chest', 34], cam: [-.76, 1.46, 1.15, .2, .01] }]] },
 
-    { name: 'Four fifths of a second', world: 0, flip: 'always', stay: 4,
-      stage: [[['light', .5, 1.88]], [['light', 2.2, 2.4]], [['who', 4.0, 'guard']], [['light', 6.0, 2.45]], [['hand', 7.4]], [['light', 5.8, 1.42]], [['light', 8.2, 2.83]], [['who', 10.4, 'guard'], ['who', 11.1, 'lunge']], [['light', 13.0, 2.5]], [['who', 14.4, 'high'], ['who', 15.0, 'guard'], ['who', 15.6, 'high']]],
+    { name: 'Four fifths of a second', world: 0, flip: 'none', stay: 4,
+      stage: [[['light', .5, 1.88]], [['light', 2.2, 2.4]], [['who', 3.9, 'high'], ['who', 4.6, 'lunge']], [['light', 6.4, 2.45]], [['life', 1], ['who', 8.4, 'guard']], [['desk', 10.2, 0]], [['who', 12.2, 'guard'], ['who', 13.0, 'lunge']], [['hand', 14.8, 5]], [['light', 15.6, 2.83]], [['life', 0], ['light', 14.0, 1.42]], [['turn', 16.2, 3]], [['light', 18.0, 2.5]], [['life', 1], ['who', 19.9, 'guard'], ['who', 20.7, 'lunge']], [['light', 22.4, 2.4]], [['life', 0], ['who', 24.0, 'high'], ['who', 24.6, 'passe'], ['who', 25.2, 'high']]],
       open: [
         ['', 'The finale. Everyone on. The floor shakes with it.', { at: 0, her: [0, 'ready', 0], luca: [-1.1, 'stand', 34], cam: [-.3, 1.2, 3.4, .5, .03] }],
         ['Luca', 'Style. Whatever you\u2019re doing up there.', { cam: [-1.05, 1.54, 1.1, .2, .01] }],
         ['Style', 'I\u2019m jumping, Luca.'],
         ['Luca', 'Come down after. That\u2019s all. Come down after.'],
         ['', 'I don\u2019t want to look in through the window any more. I want to be let in.', { luca: null, cam: [.02, 1.56, .95, .15, 0] }]],
-      mid: ['Slowly. One hand. The room\u2019s listening.', 'Now. And this time, stay.', 'I\u2019m in. Whatever room I\u2019m in, touch whoever\u2019s there. It\u2019s the same step. It was always the same step.', 'Back, or through. I can\u2019t tell which way round it is.', 'Somebody\u2019s hand. I don\u2019t look to see whose.', 'Long behind me. Hold on to me.', ['Luca', 'I\u2019ve got you.'], ['Teo', 'I\u2019ve got you.'], 'All of it. All of me. Go.', 'Finish. For both of them.'],
+      mid: ['Slowly. One hand. The room\u2019s listening.', 'Now. Leave the ground.', 'Everyone who\u2019s here, touch them. It\u2019s the same step. It was always the same step.', 'And this time, stay.', 'I\u2019m in. Marble, lamplight. Tonight we do all of it.', 'Over. I don\u2019t even look for the edge any more.', 'Two. Left hand, right foot. Finale.', 'Somebody\u2019s hand. I don\u2019t look to see whose.', ['Teo', 'I\u2019ve got you.'], ['Luca', 'I\u2019ve got you.'], 'Three. For him. For the other one too.', 'All of it. All of me. Go.', 'The last door. Two men and eleven minutes.', 'He\u2019s there, he\u2019s holding it open. One more, Style.', 'Finish. For both of them.'],
       close: [
         ['', 'And the room erupted.', { sound: 'house', at: 0, her: [0, 'open', -10], cam: [.05, 1.25, 3.6, -.4, .02] }],
         ['', 'Two thousand people on their feet. I watched their hands. It looked like weather through a window.', { cam: [.02, 1.45, 1.5, .25, 0] }],

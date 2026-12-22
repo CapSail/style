@@ -40,13 +40,14 @@ const Draw = (() => {
   function people(w, v, o) {
     if (w && v.obs && v.obs.length && !v.dead) v = { ...v, P: Object.assign(Sim.clear(v.P, v.obs), { z: 0 }) };
     const out = [], now = performance.now() / 1000, dt = o.dt || 1 / 60;
-    const near = v.who.map(q => q.rag && w ? Sim.ragPts(q.rag, q.dir) : q.hitT >= 0 && !w ? null : Sim.whoPts(q)), pal = v.pal && Math.abs(v.pal.P.pel.x - V.x) < 7 ? v.pal.P : null, zs = roomy([v.P, pal, ...near], v.pal && v.pal.on ? .38 : .36, dt);
+    const near = v.who.map(q => q.life != null && q.life !== w ? null : q.rag && w ? Sim.ragPts(q.rag, q.dir) : q.hitT >= 0 && !w ? null : Sim.whoPts(q)), pal = v.pal && Math.abs(v.pal.P.pel.x - V.x) < 7 ? v.pal.P : null, zs = roomy([v.P, pal, ...near], v.pal && v.pal.on ? .38 : .36, dt);
     const hero = heroSk = Stage.skeleton(v.P, { world: w, keep: arm('her' + w), dt, air: air(v.P), breath: Math.sin(now * 1.7), open: o.open, eye: eyes(o.eye, dt), tilt: Math.sin(now * .61) * .03, grab: over(w, v), clear: [...(pal ? [{ ...pal, z: zs[1] }] : []), ...near.map((P, i) => P && !v.who[i].rag ? { ...P, z: zs[i + 2] } : null).filter(Boolean)].filter(P => Math.abs(P.pel.x - v.P.pel.x) < 1.4).concat((w && v.obs || []).filter(q => q.k === 'civ' && Math.abs(q.x - v.P.pel.x) < 1.4).map(civP)).flatMap(P => P.civ ? Stage.solidOf({ J: P.civ }) : Stage.trunkOf(P)) }), around = P => Math.abs(P.pel.x - v.P.pel.x) < 1.4 ? Stage.solidOf(hero) : null;
     const hc = Stage.cloth(w ? 'herR' : 'her', hero, dt, !!w);
     out.push({ mesh: w ? 'rob' : 'bal', sk: hero, opt: { ease: w ? loosen('her', o.near || o.nerve > .35 ? 0 : air(v.P) ? .6 : 1, dt, o.near ? 16 : 5) : 0, hi: o.hi && o.hi(hero), hiC: o.hiC, feel: ease('her' + w, heroFeel(w, v, o), dt), eye: o.eye || null }, mirror: true, skirt: w ? null : hc, tail: w ? hc : null });
     if (pal) { const P = { ...pal, z: zs[1] }; out.push({ mesh: 'man', sk: Stage.skeleton(P, { world: 1, keep: arm('pal'), dt, clear: around(P), eye: hero.O.head.o, grab: v.pal.held && Stage.waist(hero, P), open: v.pal.on ? .2 : 1, breath: Math.sin(now * 1.5 + 1) }), opt: { ...HIM[w], ease: v.pal.on ? .8 : 1, feel: ease('pal', v.pal.on ? (air(v.P) ? [-.2, .15, 0, 0, 0, .1, .8] : [.25, .35]) : w ? [.1, .75, 0, 0, .5] : [.2, .45], dt), eye: hero.O.head.o }, mirror: true }) }
     const props = [];
     v.who.forEach((q, i) => {
+      if (q.life != null && q.life !== w) return; // each room has its own people
       if (Math.abs(q.x - V.x) > V.w / V.s * .75 + 2.2) return; let P;
       if (q.rag && w) P = Sim.ragPts(q.rag, q.dir);
       else if (q.hitT >= 0 && !w) { const u = cl((v.t - q.hitT) / .9, 0, 1), e = u * u * (3 - 2 * u); P = stand(q.x + .5 * e, Math.sin(u * Math.PI) * .10, .55 * e, q.a.map((r, j) => lerp(r, BOW[j], e)), q.dir); P.yaw = -u * Math.PI * .9 * q.dir }
@@ -164,7 +165,7 @@ const Draw = (() => {
 
   // ---- petals, banknotes, bursts: they fall through the room, not across the glass ----
   const bits = [], rings = [];
-  function burst(x, y, vx, vy, n, hard) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, b = Math.random() * 2 - 1, q = 1 + Math.random() * 3; bits.push({ x, y, z: b * .1, vx: Math.cos(a) * q + vx * .3, vy: Math.sin(a) * q + vy * .2 + 1.2, vz: b * 2.4, r: Math.random() * TAU, w: (Math.random() - .5) * 9, l: 1.8 + Math.random() * 1.8, s: .024 + Math.random() * .03 }) } rings.push({ x, y, t: 0, hard }); if (bits.length > 240) bits.splice(0, bits.length - 240) }
+  function burst(x, y, vx, vy, n, hard, plain) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, b = Math.random() * 2 - 1, q = 1 + Math.random() * 3; bits.push({ x, y, z: b * .1, vx: Math.cos(a) * q + vx * .3, vy: Math.sin(a) * q + vy * .2 + 1.2, vz: b * 2.4, r: Math.random() * TAU, w: (Math.random() - .5) * 9, l: 1.8 + Math.random() * 1.8, s: .024 + Math.random() * .03 }) } if (!plain) rings.push({ x, y, t: 0, hard }); if (bits.length > 240) bits.splice(0, bits.length - 240) }
   function stepBits(dt) { for (const b of bits) { const d = 1 - 1.5 * dt; b.vy -= 2.6 * dt; b.vx *= d; b.vy *= d; b.vz *= d; b.x += b.vx * dt + Math.sin(b.r) * dt * .3; b.y += b.vy * dt; b.z += b.vz * dt; b.r += b.w * dt; b.l -= dt; if (b.y < .01) { b.y = .01; b.vx *= .8; b.vz *= .8; b.w = 0 } } for (let i = bits.length - 1; i >= 0; i--) if (bits[i].l <= 0) bits.splice(i, 1); for (const r of rings) r.t += dt * 2.6; while (rings.length && rings[0].t > 1) rings.shift() }
   function drawBits(c, w) {
     for (const b of bits) { const [x, y, k] = P2(b.x, b.y, b.z), q = b.s * V.s * k, f = Math.cos(b.r * 1.6); c.save(); c.translate(x, y); c.rotate(b.r); c.globalAlpha = Math.min(1, b.l * 2); if (w) { c.fillStyle = b.s > .043 ? '#d98a5a' : '#fff3dd'; c.fillRect(-q, -q * .5 * f, q * 2, q * f) } else { c.fillStyle = b.s > .043 ? '#ffd9c2' : '#e9687a'; c.beginPath(); c.ellipse(0, 0, q, q * .55 * Math.abs(f) + .6, 0, 0, TAU); c.fill() } c.restore() }
