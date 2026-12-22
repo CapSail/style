@@ -5,4 +5,4 @@ self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(async c=>{awa
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('style-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // everything is served from the phone, all from one version; a new version downloads quietly and is there the next time it opens
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const nav=e.request.mode==='navigate';
- e.respondWith(caches.open(C).then(async c=>(await c.match(nav?'index.html':e.request))||fetch(e.request)))});
+ e.respondWith(caches.open(C).then(async c=>{const k=nav?'index.html':e.request,h=await c.match(k);if(h)return h;const r=await fetch(e.request);if(r.ok&&new URL(e.request.url).origin===location.origin)await c.put(k,r.clone());return r}))}); // another app on the same address may empty the shelf: fill it again
