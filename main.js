@@ -2,7 +2,7 @@
 {
   const $ = i => document.getElementById(i), cv = $('c'), c = cv.getContext('2d'), V = Draw.V, cl = Sim.clamp, lerp = (a, b, t) => a + (b - a) * t;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let joy = 0, pain = 0; let S, draft, hist = [], film = [], mode = 'tale', chap = 0, free = false, seen, cmd, peek, run = null, rep = null, back = null, slow = 0, cam = { x: .4, y: 0, z: 1, ox: 0, oy: 0, k: 1, yaw: .16, pitch: .07, ty: .16, tp: .07 }, gsk = null, shake = 0, stop = 0, punch = 0, dpr = 1, shown = 0, flipT = 1, flipAt = { x: 0, y: 1 }, wake = 0, erupt = 0, holdGo = false, grab = null, dirty = false, dcap = 2, lag = 0, tool = null, after = null, lastTick = -1, custom = null, sc = 0, veil = 1, lite = false;
+  let joy = 0, pain = 0; let S, draft, hist = [], film = [], mode = 'tale', chap = 0, free = false, seen, cmd, peek, run = null, rep = null, back = null, slow = 0, cam = { x: .4, y: 0, z: 1, ox: 0, oy: 0, k: 1, yaw: .16, pitch: .07, ty: .16, tp: .07 }, gsk = null, shake = 0, stop = 0, punch = 0, dpr = 1, shown = 0, flipT = 1, flipAt = { x: 0, y: 1 }, wake = 0, erupt = 0, holdGo = false, grab = null, line = [], phrase = [], reel = [], dirty = false, dcap = 2, lag = 0, tool = null, after = null, lastTick = -1, custom = null, sc = 0, veil = 1, lite = false;
   const YAW = .16, PITCH = .07, store = { get(k, d) { try { return JSON.parse(localStorage.getItem('style.' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('style.' + k, JSON.stringify(v)) } catch { } } };
   seen = store.get('open', 0);
   const LIMBS = ['hN', 'hF', 'tN', 'tF'], JOINTS = ['eN', 'eF', 'kN', 'kF'], HANDLES = [...LIMBS, ...JOINTS, 'pel', 'ch', 'hd', 'spin'];
@@ -28,7 +28,7 @@
     else { const p = k === 'roses' ? 'offer' : FP[i % 6]; t.who.push({ x, dir: -1, pose: p, shoot: k === 'roses', g: 0 }); const P = Sim.fk(x, Sim.STAND, 0, 0, Sim.POSES[p], -1); t.marks.push({ x: P.hd.x, y: P.hd.y, g: 0, who: t.who.length - 1 }) }
   }
   function setup(t) {
-    clearTimeout(curtain);
+    clearTimeout(curtain); line = []; phrase = [];
     S = Sim.make(t); hist = []; film = []; run = rep = back = null; shown = S.world; flipT = 1; wake = 0; erupt = 0; slow = 0; lastTick = -1; cam.ox = cam.oy = 0; cam.z = 1; after = null; $('end').hidden = true; film.push(shot()); theme();
     cam.x = S.h.x + .5; document.body.classList.remove('film');
   }
@@ -59,12 +59,22 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   function hint() {
     const m = !free && SC().mid, i = S.g; const said = hint.g !== i || !aside; let q = free ? aside : said ? (m[i] || aside) : aside, who = ''; if (Array.isArray(q)) [who, q] = q; $('say').textContent = q; $('say').dataset.who = who; hint.g = i; aside = ''; $('say').classList.toggle('on', !!$('say').textContent);
   }
-  function buttons() { $('back').disabled = !(hist.length || (peek && peek.edit)); $('back').textContent = peek && peek.edit ? 'Clear pose' : 'Rewind'; $('look').hidden = !(cam.ox || cam.oy || cam.z !== 1 || Math.abs(cam.ty - YAW) > .02 || Math.abs(cam.tp - PITCH) > .02) }
+  function buttons() { const ed = !!(peek && peek.edit), n = line.length + (ed && line.length ? 1 : 0); $('back').disabled = !(hist.length || line.length || ed); $('back').textContent = ed ? 'Clear pose' : line.length ? 'Take back' : 'Rewind'; $('then').hidden = mode !== 'pose' || !ed || peek.danger || line.length > 10 || S.done >= 0; $('go').innerHTML = n > 1 ? `Go<small>${n} moves</small>` : 'Go'; $('look').hidden = !(cam.ox || cam.oy || cam.z !== 1 || Math.abs(cam.ty - YAW) > .02 || Math.abs(cam.tp - PITCH) > .02) }
 
+  // ---- a line of moves: pose one, add it, pose the next from where it leaves her. Go dances the whole line live, without a stop ----
+  const copy = q => JSON.parse(JSON.stringify(q));
+  function carry() { const rags = S.who.map(w => w.rag), hr = S.h.rag; hist.push({ S: Sim.clone(S), n: film.length }); if (hist.length > 80) hist.shift(); S = draft; S.who.forEach((w, i) => w.rag = rags[i]); S.h.rag = hr }
+  function addMove() {
+    if (mode !== 'pose' || !S) return; if (dirty) { dirty = false; plan() } if (!peek.edit || peek.danger || S.done >= 0) return;
+    const was = S, E = Sim.clone(draft); Sim.clone(S).who.forEach((w, i) => E.who[i].rag = w.rag); const end = Sim.perform(E, peek.T); if (end === 'dead') { think('fall'); hint(); return }
+    line.push({ cmd: copy(cmd), S: was }); S = E; Sound.fx.pick(); buzz(8); const w = S.world; if (w !== shown) flipT = 1; pose(); if (S.done >= 0) { $('say').textContent = 'That is the end of the scene. Press Go.'; $('say').classList.add('on') }
+  }
+  $('then').onclick = addMove;
+  function nextMove() { cmd = phrase.shift(); plan(); carry(); run = { T: peek.T, t: 0, acc: run ? run.acc : 0 } }
   function go() {
-    if (mode !== 'pose' || !S) return; if (dirty) { dirty = false; plan() } Sound.start(); Sound.open(true);
-    hist.push({ S: Sim.clone(S), n: film.length }); if (hist.length > 80) hist.shift();
-    const rags = S.who.map(w => w.rag), hr = S.h.rag; S = draft; S.who.forEach((w, i) => w.rag = rags[i]); S.h.rag = hr;
+    if (mode !== 'pose' || !S) return; if (dirty) { dirty = false; plan() } Sound.start(); Sound.open(true); store.set('line', 1);
+    if (line.length) { phrase = line.map(q => q.cmd); if (peek.edit) phrase.push(copy(cmd)); S = line[0].S; line = []; shown = S.world; flipT = 1; theme(); if (Math.abs(cam.x - S.h.x) > .9) { cam.x = S.h.x + .5; veil = .8 } run = null; nextMove(); mode = 'run'; $('say').classList.remove('on'); $('say').textContent = ''; buttons(); $('back').disabled = true; return }
+    carry();
     run = { T: peek.T, t: 0, acc: 0 }; mode = 'run'; $('say').classList.remove('on'); $('say').textContent = ''; buttons(); $('back').disabled = true;
   }
   const packP = P => { const o = [P.R, P.HR, P.yaw || 0, ...(P.ab || [0, 0, 0, 0])]; for (const k of Sim.KEYS) o.push(P[k].x, P[k].y); o.push(P.tw || 0, P.dir || 1); return o };
@@ -96,32 +106,46 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   function advance(dt) { // run the real thing
     run.acc += dt; let evs = [], n = 0;
     while (run.acc >= Sim.DT && n++ < 24) {
-      run.acc -= Sim.DT; run.t += Sim.DT; Sim.step(S); const k = Math.floor(S.t * 4); if (k !== lastTick) { lastTick = k; Sound.tick(k, S.world) }
-      for (const e of S.ev) { evs.push(e); happen(e, S.world); if (e[0] === 'cross') run.over = run.t + 1.3 }
+      run.acc -= Sim.DT; Sim.step(S); const beat = S.done >= 0 ? (run.t += Sim.DT, 'done') : Sim.pace(S, run); const k = Math.floor(S.t * 4); if (k !== lastTick) { lastTick = k; Sound.tick(k, S.world) }
+      for (const e of S.ev) { evs.push(e); happen(e, S.world); }
       run.k = (run.k || 0) + 1; if (run.k % 2 === 0) { film.push(shot(evs)); evs = [] }
       if (S.h.dead >= 0 && S.t - S.h.dead > .75) { startBack(1); return }
       if (S.done >= 0) { if (S.t - S.done > 1.5 && S.h.ground) { if (evs.length) film.push(shot(evs)); finish(); return } if (run.t >= run.T) { Sim.beginTurn(S); Sim.finale(S); run.T = run.t + .5 } }
-      else if (run.over && S.h.dead < 0 && run.t < run.over && !(S.h.ground && flipT >= .98)) { if (run.t >= run.T - 1e-6) { if (S.h.ground) Sim.beginTurn(S); run.T = run.t + .5 } } // crossing: she finishes the move and lands in the new room before anyone takes hold of her
-      else if (S.h.dead < 0 && run.t >= run.T - 1e-6) { if (evs.length) film.push(shot(evs)); run = null; pose(); if (holdGo) go(); return }
+      else if (beat === 'turn') { if (phrase.length) { nextMove(); continue } if (evs.length) film.push(shot(evs)); run = null; pose(); if (holdGo) go(); return }
     }
   }
-  function startBack() { if (!hist.length) return; const q = hist.pop(); back = { q, i: film.length - 1, to: Math.max(1, q.n), sp: Math.max(60, (film.length - q.n) / .45) }; mode = 'back'; $('back').disabled = true; Sound.open(false) }
+  function startBack() { phrase = []; if (!hist.length) return; const q = hist.pop(); back = { q, i: film.length - 1, to: Math.max(1, q.n), sp: Math.max(60, (film.length - q.n) / .45) }; mode = 'back'; $('back').disabled = true; Sound.open(false) }
   function doBack(dt) { back.i -= back.sp * dt; if (back.i <= back.to - 1) { film.length = back.to; S = back.q.S; shown = S.world; flipT = 1; theme(); wake = S.hits; erupt = 0; lastTick = Math.floor(S.t * 4); back = null; pose() } }
 
   // ---- replay ----
   let curtain = 0;
   function finish() { run = null; $('bar').hidden = true; $('say').textContent = ''; $('say').classList.remove('on'); mode = 'wait'; if (!free && SC().film === false) { curtain = setTimeout(() => $('next').onclick(), 900); return } curtain = setTimeout(watch, 500) }
   function watch() {
-    if (film.length < 4) return; mode = 'film'; rep = { i: 0, cut: -1, z: 1 }; shown = film[0].w; flipT = 1; theme(); wake = 0; erupt = 0; lastTick = -1; $('bar').hidden = true; $('tools').hidden = true; $('end').hidden = true; $('top').hidden = true; Sound.start(); Sound.open(true);
-    rep.beats = []; film.forEach((f, i) => f.ev.forEach(e => (e[0] === 'hit' || e[0] === 'flip' || e[0] === 'cross') && rep.beats.push(i)));
+    if (film.length < 4) return; mode = 'film'; reel = tape(film); rep = { i: 0, cut: -1, z: 1, sp: 1, cam: track(reel) }; shown = reel[0].w; flipT = 1; theme(); wake = 0; erupt = 0; lastTick = -1; $('bar').hidden = true; $('tools').hidden = true; $('end').hidden = true; $('top').hidden = true; Sound.start(); Sound.open(true);
+    rep.beats = []; reel.forEach((f, i) => f.ev.forEach(e => (e[0] === 'flip' || e[0] === 'cross') && rep.beats.push(i))); { const h = reel.findLastIndex(f => f.ev.some(e => e[0] === 'hit')); if (h > 0) rep.beats.push(h) } // time bends for the crossings and the last touch. Everything else is danced at full speed
+  }
+  // The recording is cleaned before it is shown: even frames in time, everybody moving between them, and the tremor of single frames taken out
+  const mixWho = (a, b, u) => !b || a.dir !== b.dir || !a.rag !== !b.rag ? (u < .5 || !b ? a : b) : { ...a, x: lerp(a.x, b.x, u), lean: lerp(a.lean, b.lean, u), tw: lerp(a.tw || 0, b.tw || 0, u), a: a.a.map((v, i) => lerp(v, b.a[i], u)), rag: a.rag && { p: a.rag.p.map((q, i) => ({ x: lerp(q.x, b.rag.p[i].x, u), y: lerp(q.y, b.rag.p[i].y, u) })) } };
+  const flat = (a, b, u) => a[34] !== b[34] || Math.abs(a[2] - b[2]) > 2 || Math.abs(a[0] - b[0]) > 3 ? (u < .5 ? a : b) : a.map((v, i) => lerp(v, b[i], u));
+  function tape(F) {
+    const out = [], t0 = F[0].t, n = Math.max(2, Math.round((F.at(-1).t - t0) * 60)); let j = 0;
+    for (let k = 0; k <= n; k++) { const t = t0 + k / 60; while (j < F.length - 2 && F[j + 1].t <= t + 1e-6) j++; const a = F[j], b = F[j + 1] || a, u = cl((t - a.t) / (b.t - a.t || 1), 0, 1), near = u < .5 ? a : b; out.push({ ...near, t, w: a.w, bul: near.bul.map(b => ({ ...b, x: b.x + b.vx * (t - near.t) })), p: flat(a.p, b.p, u), who: a.who.map((w, i) => mixWho(w, b.who[i], u)), pal: a.pal && b.pal && a.pal.dir === b.pal.dir ? { ...a.pal, p: flat(a.pal.p, b.pal.p, u) } : near.pal, ev: [] }) }
+    for (const f of F) if (f.ev.length) out[cl(Math.round((f.t - t0) * 60), 0, n)].ev.push(...f.ev);
+    const G = [0, 1, 2, 3, 4].map(i => Math.exp(-i * i / 4.5)), smooth = (get, set) => { const src = out.map(get); src.forEach((p, i) => { if (!p) return; const acc = p.slice(); let w = 1; for (const s of [-1, 1]) for (let d = 1, last = p; d < 5; d++) { const q = src[i + s * d]; if (!q || q[34] !== last[34] || Math.abs(q[2] - last[2]) > 1.2 || Math.abs(q[0] - last[0]) > 1.5 || Math.abs(q[7] - last[7]) > .3) break; last = q; const o = src[i - s * d]; if (!o || o[34] !== p[34] || Math.abs(o[2] - p[2]) > 2.5 || Math.abs(o[0] - p[0]) > 2) break; w += G[d]; for (let e = 0; e < acc.length; e++) acc[e] += q[e] * G[d] } set(out[i], w === 1 ? p : acc.map(v => v / w)) }) };
+    smooth(f => f.dead ? null : f.p, (f, p) => { p[34] = f.p[34]; f.p = p }); smooth(f => f.pal && f.pal.p, (f, p) => { p[34] = f.pal.p[34]; f.pal = { ...f.pal, p } }); return out;
+  }
+  function track(F) { // where the camera goes is worked out ahead, like a dolly on rails: it never chases her
+    const n = F.length, box = F.map(f => { let a = 9e9, b = -9e9, t = 0; for (let i = 0; i < 13; i++) { a = Math.min(a, f.p[7 + i * 2]); b = Math.max(b, f.p[7 + i * 2]); t = Math.max(t, f.p[8 + i * 2]) } return [a, b, t, f.p[7], f.p[8], f.p[34] || 1] });
+    const wide = F.map((_, i) => { const o = [0, 0]; for (let k = Math.max(0, i - 26); k <= Math.min(n - 1, i + 26); k++) { o[0] = Math.max(o[0], box[k][1] - box[k][0]); o[1] = Math.max(o[1], box[k][2] - Math.max(0, box[k][4] - 1.05) * .55) } return [box[i][3] * .4 + (box[i][0] + box[i][1]) * .3 + .12 * box[i][5], Math.max(0, box[i][4] - 1.05) * .55, o[0], o[1]] });
+    return wide.map((_, i) => { const o = [0, 0, 0, 0]; for (let d = -36; d <= 36; d++) { const q = wide[cl(i + d, 0, n - 1)], g = [Math.exp(-d * d / 180), Math.exp(-d * d / 500)]; for (let e = 0; e < 4; e++) { const z = g[e < 1 ? 0 : 1]; o[e] += q[e] * z } } const s0 = track.s0 || (track.s0 = [180, 500].map(v => { let s = 0; for (let d = -36; d <= 36; d++) s += Math.exp(-d * d / v); return s })); return o.map((v, e) => v / s0[e < 1 ? 0 : 1]) });
   }
   function playFilm(dt) {
-    const near = rep.beats.some(b => rep.i > b - 13 && rep.i < b + 9), sp = rep.sp = lerp(rep.sp || 1, near ? .42 : 1, 1 - Math.exp(-dt * 5)); rep.near = near; /* time bends, it never jerks */ const was = rep.i | 0; rep.i += dt * 60 * sp;
-    for (let i = was + 1; i <= Math.min(rep.i | 0, film.length - 1); i++) { const f = film[i], k = Math.floor(f.t * 4); if (k !== lastTick) { lastTick = k; Sound.tick(k, f.w) } for (const e of f.ev) happen(e, f.w); slow = 0 }
-    if (rep.i >= film.length - 1) { rep.i = film.length - 1; mode = 'end'; Sound.open(false); if (free) { rep = null; $('tools').hidden = false; S.t = film.at(-1).t; pose(); return } $('endt').textContent = SC().name; $('end').hidden = false; $('next').textContent = 'Go on' }
+    const near = rep.beats.some(b => rep.i > b - 20 && rep.i < b + 16), sp = rep.sp = lerp(rep.sp || 1, near ? .5 : 1, 1 - Math.exp(-dt * 3.2)); rep.near = near; /* time bends, it never jerks */ const was = rep.i | 0; rep.i += dt * 60 * sp;
+    for (let i = was + 1; i <= Math.min(rep.i | 0, reel.length - 1); i++) { const f = reel[i], k = Math.floor(f.t * 4); if (k !== lastTick) { lastTick = k; Sound.tick(k, f.w) } for (const e of f.ev) happen(e, f.w); slow = 0 }
+    if (rep.i >= reel.length - 1) { rep.i = reel.length - 1; mode = 'end'; Sound.open(false); if (free) { rep = null; $('tools').hidden = false; S.t = film.at(-1).t; pose(); return } $('endt').textContent = SC().name; $('end').hidden = false; $('next').textContent = 'Go on' }
   }
   const inTab = () => mode === 'tale' && Draw.TB.cam;
-  const viewFilm = i => { const a = film[Math.min(i | 0, film.length - 1)], b = film[Math.min((i | 0) + 1, film.length - 1)], u = i % 1; return { P: unpack(a.p, b.p, u), who: a.who, pal: a.pal && { P: { ...unpack(a.pal.p, b.pal.p, a.pal.dir === b.pal.dir ? u : 0), dir: a.pal.dir }, on: a.pal.on, held: a.pal.held }, obs: a.obs, bul: a.bul, t: a.t, g: a.g, dead: a.dead, w: a.w } };
+  const viewFilm = (i, F = film) => { const a = F[Math.min(i | 0, F.length - 1)], b = F[Math.min((i | 0) + 1, F.length - 1)], u = i % 1; return { P: unpack(a.p, b.p, u), who: a.who.map((w, i) => mixWho(w, b.who[i], u)), pal: a.pal && { P: { ...unpack(a.pal.p, b.pal.p, a.pal.dir === b.pal.dir ? u : 0), dir: a.pal.dir }, on: a.pal.on, held: a.pal.held }, obs: a.obs, bul: a.bul, t: a.t, g: a.g, dead: a.dead, w: a.w } };
 
   // ---- words ----
   function talk(lines, then, cut) { mode = 'tale'; Sound.tale(true); veil = 1; Draw.direct(null, cut); Draw.feel(null, true); $('bar').hidden = true; $('top').hidden = true; $('end').hidden = true; $('say').textContent = ''; $('say').classList.remove('on'); $('tale').hidden = false; after = { lines, i: -1, then }; nextLine() }
@@ -162,7 +186,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   const can = k => !(k === 'pel' && !S.h.ground) && !(k === 'spin' && !S.h.ground && Math.abs(S.h.turn) > 0);
   const REACH = { hN: 1, hF: 1.08, tN: 1, tF: 1.08, eN: 1.9, eF: 2.1, kN: 1.7, kF: 1.9, pel: 1.05, ch: 1.35, hd: 1.15, spin: 1 }; // hands and feet first: a joint only when the finger is right on it
   cv.addEventListener('pointerdown', e => {
-    e.preventDefault(); Sound.start(); if (mode === 'film') { rep.i = film.length - 1.01; return } if (mode !== 'pose' || !Stage.cam.R) return;
+    e.preventDefault(); Sound.start(); if (mode === 'film') { rep.i = reel.length - 1.01; return } if (mode !== 'pose' || !Stage.cam.R) return;
     try { cv.setPointerCapture(e.pointerId) } catch { } pt.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pt.size === 2) { const [a, b] = [...pt.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; grab = null; return } if (pt.size > 2) return;
     if (tool) { const w = onPlane(e); place(w.x, w.y); return }
     let best = null, d = 64; for (const k of HANDLES) { if (!can(k)) continue; const [x, y] = at(k), q = Math.hypot(x - e.clientX, y - e.clientY) * REACH[k]; if (q < d) { d = q; best = k } }
@@ -187,7 +211,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   $('go').addEventListener('pointerdown', e => { e.preventDefault(); holdGo = false; go(); clearTimeout(go.h); go.h = setTimeout(() => { holdGo = true }, 260) });
   for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { clearTimeout(go.h); if (holdGo && run && S.done < 0) run.T = Math.min(run.T, Math.max(run.t, .1)); holdGo = false });
   $('go').addEventListener('click', e => { if (e.detail === 0) go() });
-  $('back').onclick = () => { if (mode !== 'pose') return; if (peek.edit) clearCmd(); else startBack() };
+  $('back').onclick = () => { if (mode !== 'pose') return; if (peek.edit) clearCmd(); else if (line.length) { S = line.pop().S; flipT = 1; pose() } else startBack() };
   $('look').onclick = () => { cam.ox = cam.oy = 0; cam.z = 1; cam.ty = YAW; cam.tp = PITCH; buttons() };
   $('snd').onclick = () => { Sound.start(); const o = Sound.toggle(); $('snd').textContent = o ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', o) };
   addEventListener('keydown', e => { if (e.target.tagName === 'BUTTON') return; if (e.code === 'Space') { e.preventDefault(); mode === 'tale' ? nextLine() : go() } });
@@ -201,7 +225,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     const wmax = port ? 3.0 : 6.5; if (x1 - x0 > wmax) { const px = v.P.pel.x, live = S.marks.find(m => !m.hit && m.g === v.g), dir = live && live.x < px ? -1 : 1; if (dir > 0) { x0 = Math.max(x0, px - .95); x1 = Math.min(x1, x0 + wmax) } else { x1 = Math.min(x1, px + .95); x0 = Math.max(x0, x1 - wmax) } }
     let k = Math.min(V.w / (x1 - x0), V.h * (port ? .58 : .62) / top, V.h / (port ? 2.95 : 3.1)), x = (x0 + x1) / 2, y = 0;
     if (mode === 'tale' || mode === 'end') { k = Math.min(V.w / 2.3, V.h / 3.3); x = v.P.pel.x + .1 } if (mode === 'film') { // the replay keeps all of her in the picture, fingertips to pointed toes, and looks where she is going
-      let a = 9e9, b = -9e9, t = 0; for (const q of Sim.KEYS) { a = Math.min(a, v.P[q].x); b = Math.max(b, v.P[q].x); t = Math.max(t, v.P[q].y) } t += .14; const w = Math.max(port ? 1.9 : 3, (b - a) * 1.12 + .25), tall = port ? .52 : .60; y = Math.max(0, v.P.pel.y - 1.05) * .55; k = Math.min(V.w / w, V.h * tall / Math.max(1.75, t - y)) * (rep.near ? 1.05 : 1); x = (a + b) / 2 * .6 + v.P.pel.x * .4 + .12 * fd }
+      const q = Math.min(rep.i | 0, rep.cam.length - 1), A = rep.cam[q], B = rep.cam[Math.min(q + 1, rep.cam.length - 1)], m = A.map((e, i) => lerp(e, B[i], rep.i % 1)), w = Math.max(port ? 1.9 : 3, m[2] * 1.12 + .25), tall = port ? .52 : .60; x = m[0]; y = m[1]; k = Math.min(V.w / w, V.h * tall / Math.max(1.75, m[3] + .14)); cam.x = x; cam.y = y; cam.k = k }
     if (mode === 'film' && rep.i < 2) { cam.x = x; cam.y = y; cam.k = k } const r = grab && grab.k !== 'look' ? 0 : 1 - Math.exp(-dt * (mode === 'film' ? 7 : mode === 'run' ? 8 : 6)); cam.k = lerp(cam.k === 1 ? k : cam.k, k, r * .8); cam.x = lerp(cam.x, x, r); cam.y = lerp(cam.y, y, r);
     punch = Math.max(0, punch - dt * 2.4); V.s = cam.k * cam.z * (1 + (calm ? 0 : .11 * punch * punch)); V.x = cam.x + cam.ox; V.y = cam.y + cam.oy; V.floor = V.h * (mode === 'tale' ? .56 : port ? .7 : .78);
     let ya = cam.ty, pi = cam.tp; if (mode === 'film' || mode === 'end') { const q = rep ? rep.i / 60 : 0; ya = .62 * Math.sin(q * .33 + .5) + (rep && rep.near ? .12 : 0); pi = .07 + .06 * Math.sin(q * .21) } else if (mode === 'tale') { ya = .30; pi = .03 } else if (mode === 'run' && Math.abs(cam.ty) < .38) ya = cam.ty + cl(S.h.vx * .03, -.1, .1);
@@ -213,11 +237,11 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     requestAnimationFrame(frame); const dt = cl((now - last) / 1000 || .016, 0, .05); /* a clock can step back; time in the game never does */ last = now; tm += dt; lag = lerp(lag, dt, .02); if (tm > 4 && lag > .026) { if (dcap > 1.5) { dcap = 1.4; size() } else if (!lite) lite = true; else if (dcap > .9) { dcap = Math.max(.9, dcap - .25); size() } if (lite) Stage.shadows(1024); if (dcap < 1) Stage.shadows(0); lag = 0; tm = 0 }
     if (after && after.typing && after.n < after.txt.length) { after.n = Math.min(after.txt.length, after.n + dt * 46); $('line').textContent = after.txt.slice(0, after.n | 0) }
     if (dirty) { dirty = false; if (mode === 'pose') plan() }
-    let rate = 0; if (mode === 'run') { slow = Math.max(0, slow - dt); const left = S.done >= 0 ? 1 : (run.T - run.t); stop = Math.max(0, stop - dt); rate = stop > 0 ? 0 : slow > 0 ? .3 : S.done >= 0 ? .75 : cl(.35 + left * 5, .35, 1); advance(dt * rate) } else if (mode === 'back') doBack(dt); else if (mode === 'film') { playFilm(dt); rate = rep && rep.sp || 1 }
-    const v = mode === 'back' && back ? viewFilm(Math.max(0, back.i)) : (mode === 'film' || mode === 'end') && rep ? viewFilm(rep.i) : { P: herP(), pal: S.pal && { P: Sim.palPts(S.pal), on: S.pal.on, held: S.pal.held }, who: S.who, obs: S.obs, bul: S.bul, t: S.t, g: S.g, dead: S.h.dead >= 0 };
+    let rate = 0; if (mode === 'run') { slow = Math.max(0, slow - dt); const left = S.done >= 0 || phrase.length || holdGo ? 1 : (run.T - run.t); stop = Math.max(0, stop - dt); rate = stop > 0 ? 0 : slow > 0 ? .3 : S.done >= 0 ? .75 : cl(.35 + left * 5, .35, 1); advance(dt * rate) } else if (mode === 'back') doBack(dt); else if (mode === 'film') { playFilm(dt); rate = rep && rep.sp || 1 }
+    const v = mode === 'back' && back ? viewFilm(Math.max(0, back.i)) : (mode === 'film' || mode === 'end') && rep ? viewFilm(rep.i, reel) : { P: herP(), pal: S.pal && { P: Sim.palPts(S.pal), on: S.pal.on, held: S.pal.held }, who: S.who, obs: S.obs, bul: S.bul, t: S.t, g: S.g, dead: S.h.dead >= 0 };
     joy = Math.max(0, joy - dt * 1.1); pain = Math.max(0, pain - dt * .9); veil = Math.max(0, veil - dt * 1.5); if (inTab()) { drawTale(dt); return }
     camera(dt, v); Draw.stepBits(dt * (rate || .3)); flipT = Math.min(1, flipT + dt / (calm ? .01 : flipD));
-    const w = shown = Math.min(1, shown), hot = grab && grab.k !== 'look' ? grab.k : null, lim = hot && limit(hot), o = { bare: !free && SC().bare, lite, wake, erupt, dt: dt * (mode === 'run' || mode === 'film' ? Math.max(rate, .35) : 1), hi: null, joy: mode === 'film' ? 0 : joy, pain: S.h.dead >= 0 && mode !== 'film' ? 1 : pain };
+    const w = shown = Math.min(1, shown), hot = grab && grab.k !== 'look' ? grab.k : null, lim = hot && limit(hot), o = { bare: !free && SC().bare, lite, wake, erupt, dt: dt * (mode === 'run' ? Math.max(rate, .35) : mode === 'film' ? rep.sp : 1), hi: null, joy: mode === 'film' ? 0 : joy, pain: S.h.dead >= 0 && mode !== 'film' ? 1 : pain };
     if (mode === 'pose' || mode === 'run') { // her eyes go where her body is about to go
       const foe = w ? Sim.rival(S) : null, hand = hot && hot !== 'spin' && peek && peek.ghost[hot], m = S.marks.filter(m => !m.hit && m.g === S.g).sort((a, b) => Math.abs(a.x - S.h.x) - Math.abs(b.x - S.h.x))[0];
       o.near = !!foe; o.nerve = Math.max((mode === 'pose' && peek && peek.strain ? Math.max(...peek.strain) : Math.max(...S.h.strain)) * 2.6, S.h.tip * 1.6); o.eye = foe && !(hand && hot[0] !== 't') ? [foe.x, 1.62, .05] : hand && hot !== 'pel' && hot !== 'hd' ? [hand.x, hand.y, .35] : m ? [m.x, m.y, .35] : null }
@@ -265,7 +289,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     }
   }
   function turnMark(x, y, ink, hot, n) { c.save(); c.translate(x, y); c.scale(1, .42); c.globalAlpha = n ? 1 : .75; c.strokeStyle = n ? hot : ink; c.lineWidth = n ? 5 : 3; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 30, .3, Math.PI - .3); c.stroke(); for (const s of n ? [Math.sign(n)] : [1, -1]) { const a = s > 0 ? .3 : Math.PI - .3, X = Math.cos(a) * 30, Y = Math.sin(a) * 30; c.beginPath(); c.moveTo(X - 9 * s, Y - 4); c.lineTo(X + 2 * s, Y - 6); c.lineTo(X + 3 * s, Y + 16); c.stroke() } c.restore(); c.globalAlpha = 1 }
-  window.__style = { get s() { return { mode, S, peek, cmd, film: film.length, V, chap, hist: hist.length, spot: k => at(k).slice(0, 2), cam, shot: dt => drawTale(dt) } }, begin, beginFree, plan, lite(v) { lite = v } };
+  window.__style = { get s() { return { mode, S, peek, cmd, film: film.length, V, chap, hist: hist.length, spot: k => at(k).slice(0, 2), cam, shot: dt => drawTale(dt) } }, begin, beginFree, plan, watch, tape, get film() { return film }, get reel() { return reel }, get rep() { return rep }, lite(v) { lite = v } };
   setup({ ...Sim.take(1), world: 0 });
   Draw.load(v => $('load').style.setProperty('--p', v), SKIN, SKIN_FACES).then(() => { Stage.ready = true; $('load').remove(); Stage.cv.id = 'gl'; document.body.prepend(Stage.cv); size(); requestAnimationFrame(frame); begin(Math.min(store.get('at', 0), STORY.length - 1), true, store.get('sc', 0)) }).catch(() => { $('say').textContent = 'Her picture did not load. Close this and open it again.'; $('say').classList.add('on') });
 }
