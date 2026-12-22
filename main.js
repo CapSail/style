@@ -67,9 +67,9 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     const rags = S.who.map(w => w.rag), hr = S.h.rag; S = draft; S.who.forEach((w, i) => w.rag = rags[i]); S.h.rag = hr;
     run = { T: peek.T, t: 0, acc: 0 }; mode = 'run'; $('say').classList.remove('on'); $('say').textContent = ''; buttons(); $('back').disabled = true;
   }
-  const packP = P => { const o = [P.R, P.HR, P.yaw || 0, ...(P.ab || [0, 0, 0, 0])]; for (const k of Sim.KEYS) o.push(P[k].x, P[k].y); o.push(P.tw || 0); return o };
-  const unpack = (a, b, u) => { const o = { dir: 1, R: lerp(a[0], b[0], u), HR: lerp(a[1], b[1], u) }; if (Math.abs(a[0] - b[0]) > 3) { o.R = b[0]; o.HR = b[1] } o.tw = lerp(a[33], b[33], u); o.yaw = Math.abs(a[2] - b[2]) > 2 ? b[2] : lerp(a[2], b[2], u); o.ab = [0, 1, 2, 3].map(i => lerp(a[3 + i], b[3 + i], u)); Sim.KEYS.forEach((k, i) => o[k] = { x: lerp(a[7 + i * 2], b[7 + i * 2], u), y: lerp(a[8 + i * 2], b[8 + i * 2], u) }); return o };
-  const herP = () => S.h.rag ? Sim.ragPts(S.h.rag, 1) : Sim.pts(S.h);
+  const packP = P => { const o = [P.R, P.HR, P.yaw || 0, ...(P.ab || [0, 0, 0, 0])]; for (const k of Sim.KEYS) o.push(P[k].x, P[k].y); o.push(P.tw || 0, P.dir || 1); return o };
+  const unpack = (a, b, u) => { if (a[34] !== b[34]) a = b; const o = { dir: a[34] || 1, R: lerp(a[0], b[0], u), HR: lerp(a[1], b[1], u) }; if (Math.abs(a[0] - b[0]) > 3) { o.R = b[0]; o.HR = b[1] } o.tw = lerp(a[33], b[33], u); o.yaw = Math.abs(a[2] - b[2]) > 2 ? b[2] : lerp(a[2], b[2], u); o.ab = [0, 1, 2, 3].map(i => lerp(a[3 + i], b[3 + i], u)); Sim.KEYS.forEach((k, i) => o[k] = { x: lerp(a[7 + i * 2], b[7 + i * 2], u), y: lerp(a[8 + i * 2], b[8 + i * 2], u) }); return o };
+  const herP = () => S.h.rag ? Sim.ragPts(S.h.rag, S.h.rag.dir || 1) : Sim.pts(S.h);
   function shot(ev) {
     return { p: packP(herP()), t: S.t, w: S.world, g: S.g, hits: S.hits, dead: S.h.dead >= 0, pal: S.pal && { p: packP(Sim.palPts(S.pal)), dir: S.pal.dir, on: S.pal.on, held: S.pal.held }, obs: S.obs.map(o => ({ ...o })), bul: S.bul.map(b => ({ x: b.x, y: b.y, vx: b.vx })), who: S.who.map(w => ({ x: w.x, dir: w.dir, lean: w.lean, a: w.a.slice(), shoot: w.shoot, g: w.g, hitT: w.hitT, tw: w.tw, st: w.st, hp: w.hp, rag: w.rag && { p: w.rag.p.map(q => ({ x: q.x, y: q.y })) } })), ev: ev || [] };
   }
@@ -157,12 +157,12 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   }
   const at = k => Stage.proj(...spot(k));
   const can = k => !(k === 'pel' && !S.h.ground) && !(k === 'spin' && !S.h.ground && Math.abs(S.h.turn) > 0);
-  const REACH = { hN: 1, hF: 1.12, tN: 1, tF: 1.12, eN: 1.3, eF: 1.45, kN: 1.25, kF: 1.4, pel: 1.1, ch: 1.25, hd: 1.1, spin: 1.25 };
+  const REACH = { hN: 1, hF: 1.08, tN: 1, tF: 1.08, eN: 1.9, eF: 2.1, kN: 1.7, kF: 1.9, pel: 1.05, ch: 1.35, hd: 1.15, spin: 1 }; // hands and feet first: a joint only when the finger is right on it
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); Sound.start(); if (mode === 'film') { rep.i = film.length - 1.01; return } if (mode !== 'pose' || !Stage.cam.R) return;
     try { cv.setPointerCapture(e.pointerId) } catch { } pt.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pt.size === 2) { const [a, b] = [...pt.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; grab = null; return } if (pt.size > 2) return;
     if (tool) { const w = onPlane(e); place(w.x, w.y); return }
-    let best = null, d = 54; for (const k of HANDLES) { if (!can(k)) continue; const [x, y] = at(k), q = Math.hypot(x - e.clientX, y - e.clientY) * REACH[k]; if (q < d) { d = q; best = k } }
+    let best = null, d = 64; for (const k of HANDLES) { if (!can(k)) continue; const [x, y] = at(k), q = Math.hypot(x - e.clientX, y - e.clientY) * REACH[k]; if (q < d) { d = q; best = k } }
     if (!best) { grab = { k: 'look', id: e.pointerId, sx: e.clientX, sy: e.clientY, a: cam.ty, b: cam.tp }; return }
     const p = spot(best).slice(), side = Math.abs(cam.yaw) > .38, n = side ? [Math.sin(cam.yaw), 0, Math.cos(cam.yaw)] : [0, 0, 1], l = LIMBS.indexOf(best), j = JOINTS.indexOf(best), G = peek.ghost;
     const now = l >= 0 && cmd.limb[l] ? cmd.limb[l] : j >= 0 && cmd.joint[j] ? cmd.joint[j] : G[best] || { x: 0, y: 0 };
@@ -173,14 +173,14 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     if (pt.size === 2) { const [a, b] = [...pt.values()], n = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; cam.z = cl(cam.z * n / (pinch || n), .5, 4); cam.ox = cl(cam.ox - (m.x - mid.x) / V.s, -5, 5); cam.oy = cl(cam.oy + (m.y - mid.y) / V.s, -.6, 2.6); pinch = n; mid = m; buttons(); return }
     if (!grab || grab.id !== e.pointerId || mode !== 'pose') return;
     if (grab.k === 'look') { cam.ty = cl(grab.a - (e.clientX - grab.sx) * .006, -1.25, 1.25); cam.tp = cl(grab.b + (e.clientY - grab.sy) * .004, .01, .75); buttons(); return }
-    if (grab.k === 'spin') { cmd.turn = cl(grab.turn + Math.round((e.clientX - grab.sx) / 58), -3, 3); dirty = true; return }
+    if (grab.k === 'spin') { cmd.turn = cl(grab.turn + Math.round((e.clientX - grab.sx) / 44) / 2, -3, 3); if (Math.abs(e.clientX - grab.sx) > 10) grab.moved = 1; dirty = true; return }
     const q = Stage.unproj(e.clientX, e.clientY, grab.p, grab.n), dx = q[0] - grab.o[0], dy = q[1] - grab.o[1], dz = q[2] - grab.o[2];
     if (grab.k === 'pel') { cmd.hip = { x: grab.hip.x + dx, y: grab.hip.y + dy }; if (Math.hypot(cmd.hip.x, cmd.hip.y) < .04) cmd.hip = null }
     else if (grab.k === 'hd') cmd.head = grab.head + dx; else if (grab.k === 'ch') cmd.chest = grab.chest + dx;
     else { const i = grab.l >= 0 ? grab.l : grab.j, out = i % 2 ? -1 : 1, o = { x: grab.s.x + dx, y: Math.max(grab.s.y + dy, .02), z: grab.s.z + dz * out }; if (grab.l >= 0) { cmd.limb[i] = o; cmd.joint[i] = null } else { cmd.joint[i] = o; cmd.limb[i] = null } }
     dirty = true;
   });
-  const up = e => { pt.delete(e.pointerId); if (grab && grab.id === e.pointerId) grab = null }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  const up = e => { pt.delete(e.pointerId); if (grab && grab.id === e.pointerId) { if (grab.k === 'spin' && !grab.moved && e.type === 'pointerup') { cmd.turn = cmd.turn ? 0 : .5; dirty = true } grab = null } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   $('go').addEventListener('pointerdown', e => { e.preventDefault(); holdGo = false; go(); clearTimeout(go.h); go.h = setTimeout(() => { holdGo = true }, 260) });
   for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { clearTimeout(go.h); if (holdGo && run && S.done < 0) run.T = Math.min(run.T, Math.max(run.t, .1)); holdGo = false });
   $('go').addEventListener('click', e => { if (e.detail === 0) go() });
@@ -192,7 +192,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   // ---- frame ----
   function size() { dpr = Math.min(devicePixelRatio || 1, 2, dcap); V.w = innerWidth; V.h = innerHeight; cv.width = V.w * dpr; cv.height = V.h * dpr; if (Stage.ready) Stage.resize(V.w, V.h, dpr) } addEventListener('resize', size); size();
   function camera(dt, v) {
-    const port = V.h > V.w; let x0 = v.P.pel.x - .55, x1 = v.P.pel.x + .75, top = v.P.pel.y + 1.2; const fit = P => { for (const k of Sim.KEYS) { x0 = Math.min(x0, P[k].x - .28); x1 = Math.max(x1, P[k].x + .28) } }; if (mode === 'run' || mode === 'pose') { fit(v.P); if (peek && mode === 'pose') fit(peek.ghost); if (v.pal && Math.abs(v.pal.P.pel.x - v.P.pel.x) < 2) x0 = Math.min(x0, v.pal.P.pel.x - .3) }
+    const port = V.h > V.w; const fd = v.P.dir || 1; let x0 = v.P.pel.x - (fd > 0 ? .55 : .75), x1 = v.P.pel.x + (fd > 0 ? .75 : .55), top = v.P.pel.y + 1.2; const fit = P => { for (const k of Sim.KEYS) { x0 = Math.min(x0, P[k].x - .28); x1 = Math.max(x1, P[k].x + .28) } }; if (mode === 'run' || mode === 'pose') { fit(v.P); if (peek && mode === 'pose') fit(peek.ghost); if (v.pal && Math.abs(v.pal.P.pel.x - v.P.pel.x) < 2) x0 = Math.min(x0, v.pal.P.pel.x - .3) }
     if (mode === 'pose' && peek) { x0 = Math.min(x0, peek.ghost.pel.x - .7); x1 = Math.max(x1, peek.ghost.pel.x + .9); top = Math.max(top, peek.ghost.pel.y + 1.1); for (const p of peek.path) { x1 = Math.max(x1, Math.min(p.x + .6, S.h.x + 4.6)); top = Math.max(top, p.y + .9) } }
     if (mode !== 'film' && mode !== 'tale') for (const m of S.marks) if (!m.hit && m.g === v.g && Math.abs(m.x - v.P.pel.x) < 4.2) { x0 = Math.min(x0, m.x - .32); x1 = Math.max(x1, m.x + .32); top = Math.max(top, m.y + .4) }
     const wmax = port ? 3.0 : 6.5; if (x1 - x0 > wmax) { const px = v.P.pel.x, live = S.marks.find(m => !m.hit && m.g === v.g), dir = live && live.x < px ? -1 : 1; if (dir > 0) { x0 = Math.max(x0, px - .95); x1 = Math.min(x1, x0 + wmax) } else { x1 = Math.min(x1, px + .95); x0 = Math.max(x0, x1 - wmax) } }
@@ -256,7 +256,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
       else { if (held === 'pel' && cmd.hip) { const [a, b] = Draw.P2(S.h.x, S.h.y); c.strokeStyle = hot; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(a, b); c.lineTo(x, y); c.stroke() }
         const i = LIMBS.indexOf(held); if (i >= 0) { const J = gsk.J, S_ = 'NF'[i % 2], [a, b, z] = Stage.proj(...J[(i < 2 ? 's' : 'q') + S_]), R = (i < 2 ? .61 : .93) * V.s * z; c.strokeStyle = lim > .16 ? 'rgba(255,90,80,.75)' : w ? 'rgba(217,72,47,.35)' : 'rgba(255,226,180,.35)'; c.lineWidth = lim > .16 ? 3 : 1.5; const an = Math.atan2(y - b, x - a); c.beginPath(); c.arc(a, b, R, an - .7, an + .7); c.stroke() }
         c.beginPath(); c.arc(x, y, 13, 0, 7); c.lineWidth = 3.5; c.strokeStyle = lim > .16 ? '#ff5a50' : hot; c.stroke() }
-      const txt = held === 'spin' ? (cmd.turn ? `${Math.abs(cmd.turn)} turn${Math.abs(cmd.turn) > 1 ? 's' : ''}` : 'Slide to turn') : held === 'pel' ? (cmd.hip && cmd.hip.y > .17 ? 'Leap' : cmd.hip && cmd.hip.y < -.12 ? 'Pli\u00e9' : 'Hips') : NAME[held] + (lim > .16 ? ', at its limit' : '');
+      const txt = held === 'spin' ? (cmd.turn ? (q => q === .5 ? 'Face the other way' : `${q | 0}${q % 1 ? '\u00bd' : ''} turn${q > 1 ? 's' : ''}`)(Math.abs(cmd.turn)) : 'Tap to face the other way, slide to spin') : held === 'pel' ? (cmd.hip && cmd.hip.y > .17 ? 'Leap' : cmd.hip && cmd.hip.y < -.12 ? 'Pli\u00e9' : 'Hips') : NAME[held] + (lim > .16 ? ', at its limit' : '');
       c.font = '500 17px Jost,system-ui,sans-serif'; const tw = c.measureText(txt).width + 26, tx = cl(x, tw / 2 + 8, V.w - tw / 2 - 8), ty = Math.max(28, y - 78); c.fillStyle = w ? 'rgba(59,34,48,.88)' : 'rgba(40,12,34,.82)'; c.beginPath(); c.roundRect(tx - tw / 2, ty - 16, tw, 32, 16); c.fill(); c.fillStyle = '#fff3e2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, tx, ty + 1); c.textBaseline = 'alphabetic';
     }
   }
