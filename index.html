@@ -14,10 +14,14 @@
 <div id="top"><button id="book" type="button">Chapters</button><button id="snd" type="button" aria-pressed="true">Sound on</button></div>
 <p id="say" aria-live="polite"></p>
 <div id="tools" hidden></div>
-<div id="bar"><button id="back" type="button">Rewind</button><button id="go" type="button">Go</button><div id="side"><button id="look" type="button">Recenter</button><button id="then" type="button">Add move</button></div></div>
+<div id="steps" hidden></div>
+<div id="hands"></div>
+<div id="bar"><div id="left"><button id="stepb" type="button" aria-expanded="false">Steps</button><button id="back" type="button">Rewind</button></div><button id="go" type="button">Go</button><div id="side"><button id="look" type="button">Recenter</button><button id="then" type="button">Add move</button></div></div>
+<div id="film" hidden><input id="fat" type="range" min="0" max="1000" value="0" aria-label="Where in the replay"><div><button id="fhold" type="button">Pause</button><button id="fpace" type="button">True speed</button><button id="fview" type="button">Camera drifts</button><button id="fkeep" type="button">Keep</button><button id="fdone" type="button">Done</button></div></div>
+<div id="room" class="sheet" hidden><div><header><h2>The empty room</h2><button id="roomshut" type="button">Close</button></header><div id="roomin"></div></div></div>
 <div id="tale" hidden><p id="who"></p><p id="line"></p><span>Tap to continue</span></div>
 <div id="end" hidden><h2 id="endt"></h2><div><button id="again" type="button">Watch it again</button><button id="next" type="button">Go on</button></div></div>
-<div id="sheet" hidden><div><header><h2>Her two lives</h2><button id="shut" type="button">Close</button></header><button id="free" type="button"><b>The empty room</b><i>Free play. Your floor, your dancers, no wrong moves.</i></button><button id="get" type="button" hidden>Put Style on my home screen</button><h3>Part One: The half</h3><ol id="list"></ol></div></div>
+<div id="sheet" class="sheet" hidden><div><header><h2>Her two lives</h2><button id="shut" type="button">Close</button></header><button id="free" type="button"><b>The empty room</b><i>Free play. Your floor, your dancers, no wrong moves. Set it up any way you like.</i></button><button id="get" type="button" hidden>Put Style on my home screen</button><h3>Part One: The half</h3><ol id="list"></ol><h3>Replays</h3><div class="take"><span>Show the replay after every scene</span><button id="freplay" type="button">On</button></div><div id="takes"></div></div></div>
 <div id="inst" role="dialog" aria-label="Install Style" hidden><h2>Keep Style on your phone</h2><p id="instT"></p><div><button id="instB" type="button">Install Style</button><button id="instX" type="button">Not now</button></div></div>
 <script src="sim.js"></script><script src="music.js"></script><script src="skin.js"></script><script src="body.js"></script><script src="wardrobe.js"></script><script src="stage.js"></script><script src="chapter1.js"></script><script src="story.js"></script><script src="audio.js"></script><script src="draw.js"></script><script src="main.js"></script><script src="app.js"></script>
 </body></html>
