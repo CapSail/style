@@ -5,7 +5,7 @@
 const CHAPTER1 = {
   name: 'The half', scenes: [
     { name: 'The half', mood: { up: -16, soft: 10 }, sore: .35, world: 0, flip: 'none', film: false, bare: true,
-      stage: [[['light', .5, 1.86]], [['light', .72, 1.32]], [['hips', .05, .6]], [['light', -.78, 1.05, { hold: 1 }]], [['turn', .1, 1]], [['light', 1.9, 2.4]]],
+      stage: [[['light', .5, 1.86]], [['light', .72, 1.32, { by: ['tN', 'tF'] }]], [['hips', .05, .6]], [['light', -.78, 1.05, { hold: 1, by: ['tN', 'tF'] }]], [['turn', .1, 1]], [['light', 1.9, 2.4]]],
       open: [
         ['', 'Thirty-five minutes to curtain. They call it the half. Nobody has ever explained the missing five.', { at: 0, her: [0, 'tie', -20], cam: [.1, .95, 2.5, .35, .04] }],
         ['', 'Ribbon flat against the inside of the ankle. Knot tucked where no one in the house can see it.', { cam: [.22, .30, 1.1, .25, .10] }],
@@ -16,7 +16,7 @@ const CHAPTER1 = {
         ['Style', 'It\u2019s a foot.', { her: [0, 'stand', -35], ilse: null, cam: [.02, 1.55, 1.05, .2, .02] }],
         ['', 'It has been hot since Tuesday. One small coin of heat, in the middle, where the bone is.'],
         ['', 'Empty stage. Work light. My favorite room in the world, before anyone has paid to be in it.', { her: [0, 'stand', 0], cam: [.2, 1.25, 3.6, -.45, .03] }]],
-      mid: ['My hand first. Drag it to the light, then press Go.', 'Now a foot. As high as that. It knows the way.', 'Pli\u00e9. Take my hips and sink. You\u2019re asking the knees a question. Wait for the answer.', 'One leg long behind me, into the light. Then hold Go down until the ring closes.', 'Turn. Slide the arrow on the floor under me, and Go.', 'Now the big one. Pull my hips up and away, reach, and let me leave.'],
+      mid: ['My hand first. Drag it to the light, then press Go.', 'Now a foot. Drag it up there. Or tap the light, and I\u2019ll find my own way.', 'Pli\u00e9. Take my hips and sink. You\u2019re asking the knees a question. Wait for the answer.', 'One leg long behind me, into the light. Then hold Go down until the ring closes.', 'Turn. Slide the arrow on the floor under me, then Go.', 'Now the big one. Pull my hips up and away, reach, and let me leave.'],
       close: [
         ['Luca', 'You started without me.', { her: [.1, 'stand', -10], luca: [1.0, 'stand', 34], cam: [.55, 1.35, 2.3, -.15, .02] }],
         ['Style', 'I always start without you.'],
@@ -72,7 +72,7 @@ const CHAPTER1 = {
         ['Teo', 'You\u2019re counting out loud again. Five, six, seven, eight.', { cam: [-.35, 1.45, 2.0, .2, .02] }],
         ['Style', 'I\u2019m not.'],
         ['Teo', 'Every job. Bird thinks it\u2019s a prayer.']],
-      mid: ['A guard. Drag a foot or a fist right through him.', 'A desk between me and the way out. Pull my hips up and over.', 'She only works here. Go around her. Slide the arrow, and turn.', 'This one winds up first. Put a hand on his fist and he\u2019s open.', ['Teo', 'The bag. On the desk. Pick it up, Style, it won\u2019t bite.'], 'He aims before he fires. And I\u2019m holding something heavy. Pull my hand back at him and let go.', 'Two. You don\u2019t beat a room. You find out what it was already going to do.', ['Teo', 'Shutter! Style, the shutter!']],
+      mid: ['A guard. Drag a foot or a fist right through him. Or tap him, and I\u2019ll choose.', 'A desk between me and the way out. Pull my hips up and over.', 'She only works here. Go around her. Slide the arrow, and turn.', 'This one winds up first. Put a hand on his fist and he\u2019s open.', ['Teo', 'The bag. On the desk. Pick it up, Style, it won\u2019t bite.'], 'He aims before he fires. And I\u2019m holding something heavy. Pull my hand back at him and let go.', 'Two. You don\u2019t beat a room. You find out what it was already going to do.', ['Teo', 'Shutter! Style, the shutter!']],
       close: [
         ['Teo', 'Where did you learn to land like that?', { at: 1, her: [0, 'stand', -20], teo: [-.8, 'pockets', 34], cam: [-.4, 1.4, 2.1, .25, .02] }],
         ['Style', 'Like what?'],

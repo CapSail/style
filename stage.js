@@ -15,7 +15,7 @@ const Stage = (() => {
   }
   function proj(x, y, z = 0) { const p = sub([x, y, z], cam.C), q = Math.max(.3, cam.d - dot(p, cam.R[2])); return [cam.px + cam.f * dot(p, cam.R[0]) / q, cam.py - cam.f * dot(p, cam.R[1]) / q, cam.d / q] }
   // where a thumb points, on a plane through `at` facing `n`
-  function unproj(sx, sy, at, n) { const [r, u, b] = cam.R, d = add(add([-b[0], -b[1], -b[2]], r, (sx - cam.px) / cam.f), u, (cam.py - sy) / cam.f), t = dot(sub(at, cam.eye), n) / (dot(d, n) || 1e-6); return add(cam.eye, d, t) }
+  function unproj(sx, sy, at, n, c) { const cam_ = cam; { const cam = c || cam_; const [r, u, b] = cam.R, d = add(add([-b[0], -b[1], -b[2]], r, (sx - cam.px) / cam.f), u, (cam.py - sy) / cam.f), t = dot(sub(at, cam.eye), n) / (dot(d, n) || 1e-6); return add(cam.eye, d, t) } }
 
   // ---- shaders ----
   const CLIP = `uniform vec4 uClip;void clip(){if(uClip.w!=0.){float o=distance(gl_FragCoord.xy,uClip.xy)-uClip.z;if(o*uClip.w>0.)discard;}}`;
@@ -388,7 +388,7 @@ precision highp float;varying vec3 vP,vN,vR,vRN;varying vec4 vC;varying float vA
     // engaged column between arches
     const cp = [[0, .36], [.14, .36], [.17, .31], [.28, .30], [.34, .235], [.6, .225], [2.4, .215], [4.5, .19], [4.62, .24], [4.7, .235], [4.9, .33], [5.05, .34]]; lathe(m, x1, z + .32, cp, 28, C(w ? '#fff0da' : '#93415a'), .23); box(m, x1 - .42, 5.05, z - .1, x1 + .42, 5.3, z + .75, trim); box(m, x0, 5.3, z - .1, x1, 5.5, z + .5, trim); box(m, x0, 5.5, z - .1, x1, 5.95, z + .3, wall); box(m, x0, 5.95, z - .1, x1, 6.1, z + .62, trim); box(m, x0, 0, z - .02, -r - .17, .22, z + .1, trim); box(m, r + .17, 0, z - .02, x1, .22, z + .1, trim);
     if (!w) for (const s of [0]) { // velvet, gathered
-      const X = x1, half_ = .78, N = 44, H = 7.4, zz = -2.55, v = []; for (let j = 0; j <= 8; j++) for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, y = H * (1 - j / 8), g = Math.sin(i * .98) * .075 + Math.sin(i * .37) * .05, wd = half_ * (1 - .32 * Math.exp(-(((y - 1.5) / 1.1) ** 2))), nx = -Math.cos(i * .98) * .8, k = .62 + .38 * Math.sin(i * .98); v.push(m.add([X + u * wd, y, zz + g], norm([nx, 0, 1]), [...mix(hex('#4d1230'), hex('#b83e50'), k), 0])) }
+      const X = x1, half_ = .78, N = 44, H = 7.4, zz = -3.0, v = []; for (let j = 0; j <= 8; j++) for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, y = H * (1 - j / 8), g = Math.sin(i * .98) * .075 + Math.sin(i * .37) * .05, wd = half_ * (1 - .32 * Math.exp(-(((y - 1.5) / 1.1) ** 2))), nx = -Math.cos(i * .98) * .8, k = .62 + .38 * Math.sin(i * .98); v.push(m.add([X + u * wd, y, zz + g], norm([nx, 0, 1]), [...mix(hex('#4d1230'), hex('#b83e50'), k), 0])) }
       for (let j = 0; j < 8; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; m.tri(v[a], v[a + 1], v[a + N + 1]); m.tri(v[a + 1], v[a + N + 2], v[a + N + 1]) } lathe(m, X, zz, [[1.42, .57], [1.5, .6], [1.58, .57]], 20, C('#e0a25e'));
     } else { // brass lamp
       lathe(m, x1, z + 1.15, [[3.3, .02], [3.32, .22], [3.45, .26], [3.62, .2], [3.75, .05], [3.76, .012], [7, .012]], 16, C('#d79a55')); lathe(m, x1, z + 1.15, [[3.1, .02], [3.14, .12], [3.24, .16], [3.32, .15]], 14, C('#fff2cf', 1)) }
@@ -513,7 +513,7 @@ precision highp float;varying vec3 vP,vN,vR,vRN;varying vec4 vC;varying float vA
     act.forEach((p, i) => { p.opt = face1(p, i) }); for (const p of act) { body(p.mesh, p.sk, p.opt); if (p.tail) dyn(tailMesh(p.tail, [.135, .088, .088]), 3, 1) }
     if (scene.props && scene.props.length) dyn(propMesh(scene.props), 0, 1);
     for (const p of act) if (p.skirt) skirt(p.skirt, p.tint, false, p.far || p.opt.far);
-    if (scene.ghost) { const g = scene.ghost; gl.enable(gl.BLEND); gl.colorMask(false, false, false, false); body(g.mesh, g.sk, { solid: [0, 0, 0, 1] }); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); body(g.mesh, g.sk, { solid: g.col, hi: g.hi, hiC: g.hiC }); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND) }
+    if (scene.ghost) { const g = scene.ghost; if (g.back) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, 40000) } gl.enable(gl.BLEND); gl.colorMask(false, false, false, false); body(g.mesh, g.sk, { solid: [0, 0, 0, 1] }); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); body(g.mesh, g.sk, { solid: g.col, hi: g.hi, hiC: g.hiC }); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); if (g.back) { gl.polygonOffset(0, 0); gl.disable(gl.POLYGON_OFFSET_FILL) } }
     // light you can almost touch
     { const m = new Mesh(), x = scene.x; gl.enable(gl.BLEND); gl.depthMask(false); const c = w === 2 ? [1, .74, .42] : w ? [1, .93, .76] : [1, .74, .60]; for (let i = 0; i < 5; i++) { const a = x - 2.6 + i * .55, wd = .5 + i % 2 * .3, z = -1.6 + i * .35, al = (w === 2 ? 0 : w ? .05 : .085); m.quad([a - wd, 0, z], [a + wd, 0, z], [a + wd * .4 - 2.4, 7, z], [a - wd * .4 - 2.4, 7, z], [0, 0, 1], [[...c, al * .15], [...c, al * .15], [...c, al], [...c, al]]) } dyn(m, 4, 1); gl.depthMask(true); gl.disable(gl.BLEND) }
   }

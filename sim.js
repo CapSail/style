@@ -80,10 +80,11 @@ const Sim = (() => {
 
   // Everyone else on the floor has a body too: joints, a lean, a state of mind.
   const freshWho = (w, bank) => ({ a: (bank && w.pose !== 'offer' ? WAIT : POSES[w.pose]).slice(), v: REST.map(() => 0), lean: 0, st: 'idle', stT: 0, hp: w.tough || 1, vx: 0, ph: 0, n: 0, last: -9, hitT: -1, rag: null, next: w.shoot ? 1e9 : 0 });
+  const palm = (Q, d) => (Q.hN.x - Q.hF.x) * d > 0 ? Q.hN : Q.hF; // the hand she holds out
   function whoPts(w) { const Q = fk(w.x, 0, 0, w.lean, w.a, w.dir), lo = Math.min(Q.tN.y, Q.tF.y, Q.aN.y - ANK, Q.aF.y - ANK); return fk(w.x, -lo, 0, w.lean, w.a, w.dir) }
   function make(take) {
     return {
-      opt: take.opt || null, fl: take.flip || 'always', mood: take.mood || null, sore: take.sore || 0, acts: take.acts || null, part: take.part || null, pals: take.pals || [], np: 1, home: take.world || 0, pal: take.pal != null ? makePal(take.pal, take.stay) : null, obs: (take.obs || []).map(o => ({ ...o })), t: 0, mir: 1, world: take.world || 0, g: 0, hits: 0, done: -1, ev: [], bul: [], things: (take.things || []).map(q => ({ vx: 0, vy: 0, by: -1, fly: 0, ...q })), marks: take.marks.map(m => ({ ...m, hit: false })),
+      strict: take.strict || false, opt: take.opt || null, fl: take.flip || 'always', mood: take.mood || null, sore: take.sore || 0, acts: take.acts || null, part: take.part || null, pals: take.pals || [], np: 1, home: take.world || 0, pal: take.pal != null ? makePal(take.pal, take.stay) : null, obs: (take.obs || []).map(o => ({ ...o })), t: 0, mir: 1, world: take.world || 0, g: 0, hits: 0, done: -1, ev: [], bul: [], things: (take.things || []).map(q => ({ vx: 0, vy: 0, by: -1, fly: 0, ...q })), marks: take.marks.map(m => ({ ...m, hit: false })),
       who: take.who.map(w => ({ ...w, ...freshWho(w) })), groups: take.groups,
       h: {
         pt: [null, null], of: [0, 0, 0, 0, 0, 0], ov: [0, 0, 0, 0, 0, 0], hx: 0, hy: STAND, dir: 1, about: 0, x: 0, y: STAND, vx: 0, vy: 0, rot: 0, L: 0, lean: 0, lv: 0, lt: 0, tx: 0, ty: STAND, a: (take.world === 1 ? EASY : REST).slice(), v: REST.map(() => 0), t: (take.world === 1 ? EASY : REST).slice(), e: (take.world === 1 ? EASY : REST).slice(),
@@ -96,7 +97,7 @@ const Sim = (() => {
   function clone(S, light) {
     const h = S.h;
     return {
-      pal: S.pal && { ...S.pal, a: S.pal.a.slice(), v: S.pal.v.slice() }, t: S.t, mir: S.mir, opt: S.opt, fl: S.fl, mood: S.mood, sore: S.sore, acts: S.acts, part: S.part, pals: S.pals, np: S.np, home: S.home, world: S.world, g: S.g, T: S.T, hits: S.hits, done: S.done, ev: [], groups: S.groups,
+      pal: S.pal && { ...S.pal, a: S.pal.a.slice(), v: S.pal.v.slice() }, t: S.t, mir: S.mir, strict: S.strict, opt: S.opt, fl: S.fl, mood: S.mood, sore: S.sore, acts: S.acts, part: S.part, pals: S.pals, np: S.np, home: S.home, world: S.world, g: S.g, T: S.T, hits: S.hits, done: S.done, ev: [], groups: S.groups,
       bul: S.bul.map(b => ({ ...b })), things: S.things.map(q => ({ ...q })), marks: S.marks.map(m => ({ ...m })), obs: S.obs.map(o => ({ ...o })),
       tok: S.tok, who: S.who.map(w => ({ ...w, a: w.a.slice(), v: w.v.slice(), rag: light ? null : cloneRag(w.rag) })),
       h: { ...h, pt: h.pt.slice(), of: h.of.slice(), ov: h.ov.slice(), a: h.a.slice(), v: h.v.slice(), t: h.t.slice(), e: h.e.slice(), ev: h.ev.slice(), pir: h.pir && { ...h.pir }, grip: h.grip.map(q => q && { ...q }), will: h.will.map(q => q && { ...q }), vault: h.vault && { ...h.vault }, user: h.user.slice(), aim: h.aim.slice(), ab: h.ab.slice(), abt: h.abt.slice(), str: h.str.map(q => q && { ...q }), strain: h.strain.slice(), launch: h.launch && { ...h.launch }, way: h.way && { ...h.way }, gait: h.gait && { ...h.gait }, feet: h.feet.map(f => ({ ...f })), rag: light ? null : cloneRag(h.rag) }
@@ -127,10 +128,11 @@ const Sim = (() => {
     const p = r.p;
     if (!r.len) r.len = [TO, HEAD, TH, SH, FT, TH, SH, FT, UA, FA, UA, FA, TO + HEAD];
     for (const q of p) {
-      let vx = (q.x - q.ox) * .9985, vy = (q.y - q.oy) * .9985;
+      let vx = clamp((q.x - q.ox) * .9985, -7 * DT, 7 * DT), vy = clamp((q.y - q.oy) * .9985, -9 * DT, 2.6 * DT); /* being pushed out of a desk is not being thrown by it */
       if (q.y < .05) vx *= .9;
       q.ox = q.x; q.oy = q.y; q.x += vx; q.y += vy - G * DT * DT;
     }
+    if (r.top == null) r.top = p.reduce((s, q) => s + q.oy, 0) / p.length + .30;
     joints(p, r.dir || 1);
     for (let n = 0; n < 7; n++) {
       LINKS.forEach(([i, j], k) => {
@@ -140,8 +142,9 @@ const Sim = (() => {
         a.x += dx * s; a.y += dy * s; b.x -= dx * s; b.y -= dy * s;
       });
       p.forEach((q, i) => { const f = i === 2 ? .11 : i < 2 ? .08 : .035; if (q.y < f) q.y = f });
-      if (r.box) for (const b of r.box) for (const [i, q] of p.entries()) { const m = i < 3 ? .12 : .05, d = b.w / 2 + m - Math.abs(q.x - b.x); if (d <= 0 || q.y >= b.h + m) continue; if (b.h + m - q.y < Math.min(d, .16)) q.y = b.h + m; else { q.x = b.x + b.s * (b.w / 2 + m); q.ox = q.x } } // he slumps against a desk, never through it
+      if (r.box) for (const b of r.box) for (const [i, q] of p.entries()) { const m = i < 3 ? .12 : .05, d = b.w / 2 + m - Math.abs(q.x - b.x); if (d <= 0 || q.y >= b.h + m) continue; if (b.h + m - q.y < Math.min(d, .16)) { q.y = b.h + m; q.oy = Math.max(q.oy, q.y) } else { q.x = b.x + b.s * (b.w / 2 + m); q.ox = q.x } } // he slumps against a desk, never through it
     }
+    const high = p.reduce((s, q) => s + q.y, 0) / p.length - r.top; if (high > 0) for (const q of p) { q.y -= high; q.oy = Math.max(q.oy - high, q.y) } // the middle of a body rises only as far as it was thrown
   }
   const ragPts = (r, dir) => {
     const o = { dir }; KEYS.forEach((k, i) => o[k] = v2(r.p[i].x, r.p[i].y));
@@ -198,7 +201,7 @@ const Sim = (() => {
     }
   }
   function turnBy(S, n) { // a pirouette on stage, a spinning strike in the other life
-    const h = S.h; n = clamp(Math.round(n * 2) / 2, -3, 3); if (!n) return; h.half = Math.abs(n * 2) % 2; if (!h.turn) h.spun = 0; h.pir = null; h.turn = n * 2 * Math.PI - wrap(h.yaw); /* whatever she had begun, she always finishes square */
+    const h = S.h; n = clamp(Math.round(n * 2) / 2, -3, 3); if (!n) return; h.half = Math.abs(n * 2) % 2; if (!h.turn) h.spun = h.spun0 = 0; h.pir = null; h.turn = n * 2 * Math.PI - wrap(h.yaw); /* whatever she had begun, she always finishes square */
     if (h.half && Math.abs(n) < 1) { if (h.ground && !h.launch) { swing(h, 1, h.x + .10); h.ty = Math.max(h.ty, Math.min(.96, STAND + .02)) } return } // about face: she steps round, nothing more
     const legs = !h.user[0] && !h.user[1], arms = [!h.user[2], !h.user[3]];
     if (h.ground && !h.launch) { // nobody spins from nothing: she sinks and winds the other way, pushes, gathers in to go faster, and opens to stop
@@ -213,7 +216,7 @@ const Sim = (() => {
       h.launch = { t: 0, vx: clamp(dx * 3.5, -3.4, 3.8), vy: clamp(2.2 + (dy - .17) * 3, 2.2, 3.25) + h.deep * .3 };
       if (S.pal && S.pal.on) { h.launch.vx = clamp(h.launch.vx, -1.2, 1.6); h.launch.vy = clamp(h.launch.vy, 3, 3.9) }
       h.tx = h.x + clamp(dx * .1, -.1, .1); h.ty = .66; prepare(S, h.launch);
-    } else { const far = rival(S) || (S.pal && S.pal.on) ? 0 : 1.3; h.tx = h.x + clamp(dx, -1.1 - far, 1.3 + far); /* pull her further and she walks further */ if (!S.world) for (const w of S.who) if (w.hitT < 0 && !away(S, w)) { const e = h.tx - w.x; if (Math.abs(e) < .56 && Math.abs(h.x - w.x) > .3) h.tx = w.x + (Math.abs(h.x - w.x) > .5 ? Math.sign(h.x - w.x) : Math.sign(e) || 1) * .56 } if (S.world) for (const w of S.who) if (w.hitT < 0 && !away(S, w)) { const s = Math.sign(w.x - h.x) || 1; if ((h.tx - h.x) * s > 0 && (h.tx - w.x) * s > -.52 && (h.x - w.x) * s < 0) h.tx = (h.x - w.x) * s > -.52 ? h.x : w.x - s * .52 } /* a person is not a door: she stops in front of him */ h.far = Math.abs(dx) > .1; h.ty = clamp(STAND + dy, .42, 1.03); if (Math.abs(dx) > .12) h.feet.forEach((f, i) => f.m === 'free' && swing(h, i, h.tx + .15)) }
+    } else { const far = rival(S) || (S.pal && S.pal.on) ? 0 : 1.3; h.tx = h.x + clamp(dx, -1.1 - far, 1.3 + far); /* pull her further and she walks further */ if (!S.world) for (const w of S.who) if (w.hitT < 0 && !away(S, w)) { const e = h.tx - w.x; if (Math.abs(e) < .56 && Math.abs(h.x - w.x) > .3) h.tx = w.x + (Math.abs(h.x - w.x) > .5 ? Math.sign(h.x - w.x) : Math.sign(e) || 1) * .56 } if (S.world) for (const w of S.who) if (w.hitT < 0 && w.g <= S.g && !away(S, w)) { const s = Math.sign(w.x - h.x) || 1; if ((h.tx - h.x) * s > 0 && (h.tx - w.x) * s > -.52 && (h.x - w.x) * s < 0) h.tx = (h.x - w.x) * s > -.52 ? h.x : w.x - s * .52 } /* a person is not a door: she stops in front of him */ h.far = Math.abs(dx) > .1; h.ty = clamp(STAND + dy, .42, 1.03); if (Math.abs(dx) > .12) h.feet.forEach((f, i) => f.m === 'free' && swing(h, i, h.tx + .15)) }
   }
   // ---- how she travels. Hips move evenly over feet that stay where they are put; every step is planned before she takes it ----
   // a jump is always prepared: she runs into it if it travels, she sinks, then she pushes. Nobody leaves the floor out of nowhere
@@ -301,7 +304,7 @@ const Sim = (() => {
   function order(S, cmd) {
     if (S.h.dir > 0) return orderR(S, cmd);
     const B = clone(S, true); mirror(B); const f = q => q && { ...q, x: -q.x }, r = orderR(B, { ...cmd, hip: f(cmd.hip), head: -cmd.head, chest: -(cmd.chest || 0), limb: cmd.limb.map(f), joint: cmd.joint && cmd.joint.map(f) });
-    mirror(r.D); mP(r.P.ghost); r.P.path = r.P.path.map(q => ({ ...q, x: -q.x })); return r;
+    mirror(r.D); if (r.P.end.mir !== r.D.mir) mirror(r.P.end); mP(r.P.ghost); r.P.path = r.P.path.map(q => ({ ...q, x: -q.x })); return r;
   }
   // what a hand can do where it has been put: the first is what it will do unless she is told otherwise
   function offer(S, i, x, y) {
@@ -407,6 +410,40 @@ const Sim = (() => {
     P.T = T; return { D, P };
   }
 
+  // ---- a tap on something: the simplest move that gets it, as the same orders a thumb would give. She finds her own way there; dragging is for doing it better ----
+  function reach(S, i) { const g = reaching(S, i); for (;;) { const q = g.next(); if (q.done) return q.value } }
+  function* reaching(S, i) { // one idea at a time, so a phone never stops to think
+    const m = S.marks[i], h = S.h, N = () => [null, null, null, null], base = () => ({ hip: null, head: 0, chest: 0, turn: 0, limb: N(), joint: N(), bend: N(), use: [], pose: null }), dx = m.x - h.x, s = Math.sign(dx) || h.dir, L = [], add = q => L.push({ ...base(), ...q }), lim = (k, x, y) => { const a = N(); a[k] = { x, y }; return a };
+    const foe = S.world === 1 && m.who >= 0 ? S.who[m.who] : null, near = Math.min(Math.abs(dx), 2.4) * s;
+    if (foe) {
+      const d = Math.abs(foe.x - h.x), to = foe.x - s * .8 - h.x; if (d < 2.6) for (const n of ['High kick', 'Front kick', 'Cross', 'Spin kick', 'Low sweep']) for (const sw of [0, 1]) { const c = stepCmd(S, n, sw); if (c) L.push(c) }
+      for (const [k, y] of [[2, 1.5], [3, 1.15], [0, 1.6], [1, 1.5]]) add({ limb: lim(k, foe.x, y), hip: d > 1 ? { x: to, y: 0 } : null }); if (d > 1.2) { add({ hip: { x: to, y: 0 } }); add({ hip: { x: Math.min(d - .5, 1.1) * s, y: .5 }, limb: lim(2, foe.x, 1.4) }) }
+      add({ hip: { x: -s * .5, y: 0 } }); add({ hip: { x: 0, y: -.36 } }); add({ limb: [{ x: h.x + s * .34, y: 1.56 }, null, null, null] });
+    } else if (m.via === 'civ') { const go = dx - s * .36; if (Math.abs(dx) < .75) add({ turn: m.turn * h.dir }); add({ hip: { x: go, y: 0 } }); add({ hip: { x: go, y: 0 }, turn: m.turn * h.dir }) }
+    else if (m.turn) add({ turn: Math.max(1, Math.ceil(m.turn - (m.sp || 0) / 6.1 - .02)) * h.dir });
+    else if (m.via === 'desk') { const v = Math.sign(dx) === h.dir && stepCmd(S, 'Vault', 0); if (v) L.push(v); add({ hip: { x: dx * 1.1 + s * .2, y: .5 } }); add({ hip: { x: 1.05 * s, y: .6 } }); if (Math.abs(dx) > 1) add({ hip: { x: dx - s * .85, y: 0 } }) }
+    else if (m.via === 'gate') { add({ hip: { x: dx + s * .7, y: -.46 } }); add({ hip: { x: 1.2 * s, y: -.46 } }); add({ hip: { x: .6 * s, y: -.48 } }); if (Math.abs(dx) > 1.3) add({ hip: { x: dx - s * .9, y: 0 } }) }
+    else if (m.thing != null) { add({ limb: lim(0, m.x, m.y) }); add({ limb: lim(1, m.x, m.y) }); for (const k of [0, 1]) add({ limb: lim(k, m.x, m.y), hip: { x: dx - s * .45, y: 0 } }) }
+    else if (m.by && m.by[0] === 'pel') { add({ hip: { x: dx, y: m.y - .9 } }); add({ hip: { x: dx, y: m.y - .98 } }) }
+    else {
+      const P = pts(h), ks = ['hN', 'hF', 'tN', 'tF'], ok = (m.by || ks).slice().sort((a, b) => (Math.hypot(P[a].x - m.x, P[a].y - m.y) + (a[0] === 't' ? .7 : 0)) - (Math.hypot(P[b].x - m.x, P[b].y - m.y) + (b[0] === 't' ? .7 : 0))).slice(0, 3);
+      for (const k of ok) { const j = ks.indexOf(k); add({ limb: lim(j, m.x, m.y) }); add({ limb: lim(j, m.x, m.y), hip: { x: dx - s * (j > 1 ? .7 : .42), y: 0 } }) }
+      if (m.who >= 0 && !S.world) { const w = S.who[m.who], k = Math.sign(m.x - w.x) || 1; if ((h.x - w.x) * k < 0) for (const g of [.42, .62]) add({ hip: { x: m.x + k * g - h.x, y: 0 } }); add({ hip: { x: m.x + k * .42 - h.x, y: 0 }, limb: lim(0, m.x, m.y) }) } // she holds her hand out the other way: walk round to her face
+      if (m.y > 1.9 || S.fl === 'always') for (const k of ok.slice(0, 2)) for (const f of [.75, 1.05]) for (const y of [.3, .55, .8]) add({ limb: lim(ks.indexOf(k), m.x, m.y), hip: { x: clamp(dx * f, -1.3, 1.3), y } });
+    }
+    const gun = S.who.find(w => w.shoot && w.hitT < 0 && !away(S, w) && w.g <= S.g); if (gun || S.bul.length) { // under it, over it, or something heavy straight back at him
+      const g = gun ? gun.x - h.x : dx, k = Math.sign(g) || 1, w = h.grip.findIndex(q => q && q.k === 'thing'); if (foe && w >= 0) L.unshift({ ...base(), limb: lim(w, h.x + k * .55, 1.55), use: w ? [, 'throw'] : ['throw'] });
+      for (const x of [Math.min(Math.abs(g) - .7, 1.3), .7, 0, -.4]) add({ hip: { x: x * k, y: -.46 } }); for (const x of [1.2, .8]) for (const y of [.5, .85]) add({ hip: { x: x * k, y } }) }
+    const wallD = h.ground && S.world === 1 && !S.bul.length && S.obs.find(o => o.k === 'desk' && m.via !== 'desk' && (o.x - h.x) * s > .1 && (m.x - o.x) * s > (o.w || 0) / 2 + .1 && Math.abs(o.x - h.x) < 5); // a desk in the way: over it first, or up to it
+    if (wallD) { const e = Math.abs(wallD.x - h.x), v = s === h.dir && stepCmd(S, 'Vault', 0), W = []; if (e < 1.7) { if (v) W.push(v); W.push({ ...base(), hip: { x: (e * 1.1 + .2) * s, y: .5 } }, { ...base(), hip: { x: 1.05 * s, y: .6 } }, { ...base(), hip: { x: 1.3 * s, y: .75 } }, { ...base(), hip: { x: -.5 * s, y: 0 } }) } else W.push({ ...base(), hip: { x: (e - .9) * s, y: 0 } }); L.push(...W) }
+    if (h.ground && Math.abs(dx) > 1.1 && !foe) { add({ hip: { x: dx - s * .8, y: 0 } }); add({ hip: { x: near, y: 0 } }) }
+    if (!h.ground) { L.forEach(q => { q.hip = null }); add({}) }
+    let best = null, bs = -1e9; const hp0 = foe && foe.hp; for (const [n, c] of L.entries()) {
+      yield; const { P } = order(S, c); if (P.danger && P.when < P.T) continue; const g = P.ghost, q = P.end, e = q.marks[i], hit = P.hits.includes(i), gap = Math.hypot(foe ? Math.max(0, Math.abs(e.x - q.h.x) - .8) : e.x - g.pel.x, 0);
+      const v = (hit ? 100 : 0) + (P.hits.length - (hit ? 1 : 0)) * 4 + (foe ? (hp0 - P.hp[m.who]) * 30 : 0) + (m.hold ? (e.p || 0) * 40 : 0) + (m.turn ? Math.min(m.turn, (e.sp || 0) / 6.1) * 10 : 0) - (P.struck ? 14 : 0) - (P.danger ? 60 : 0) - gap * 6 - n * .05; if (v > bs) { bs = v; best = c } if (hit && !foe && !P.struck) break }
+    return best;
+  }
+
   // ---- the one who holds her: Luca on the stage, Teo in the other life ----
   const PAL_W = [30, 34, 0, -22, 20, 26, 40, 60, 40, 60, 0].map(q => q * D);
   function makePal(x, stay) { const a = REST.slice(); a[SN] = 62 * D; a[EN] = 8 * D; a[SF] = -24 * D; return { x, stay: stay || 4, y: 0, vx: 0, a, v: a.map(() => 0), dir: -1, on: false, lean: 0, until: 99, ph: 0, lift: 0, P: null } }
@@ -471,7 +508,7 @@ const Sim = (() => {
   const FIGHT = {
     guard: deg([20, 26, 0, -18, 22, 0, 46, 108, 36, 116, 3]), wind: deg([8, 30, 0, -30, 26, 20, -48, 118, 52, 112, 4]), high: deg([42, 40, 0, -34, 8, 34, 96, 2, 20, 120, 2]), low: deg([50, 62, 0, -38, 14, 34, 62, 4, 24, 120, 2]),
     load: deg([64, 104, 20, -10, 26, 0, 52, 104, 34, 112, 4]), boot: deg([84, 6, -10, -6, 20, 10, 30, 96, 20, 110, -8]),
-    reel: deg([-4, 14, 0, 26, 30, 30, 118, 34, 88, 40, -26]), fold: deg([34, 62, 0, -6, 58, 20, 36, 84, 30, 92, 24]), trip: deg([62, 40, 20, -10, 70, 20, 96, 30, 110, 24, 8]), open: deg([10, 20, 0, -28, 20, 20, 138, 26, -44, 20, -8]), held: deg([26, 40, 0, -22, 34, 16, 62, 70, 20, 84, 16])
+    reel: deg([-4, 14, 0, 26, 30, 30, 66, 58, 38, 72, -26]), fold: deg([34, 62, 0, -6, 58, 20, 36, 84, 30, 92, 24]), trip: deg([62, 40, 20, -10, 70, 20, 96, 30, 110, 24, 8]), open: deg([10, 20, 0, -28, 20, 20, 138, 26, -44, 20, -8]), held: deg([26, 40, 0, -22, 34, 16, 62, 70, 20, 84, 16])
   };
   const LEAN = { load: -.12, boot: -.26, guard: .07, wind: -.16, high: .3, low: .42, reel: -.42, fold: .72, trip: .5, open: -.22, held: .30 };
   const segD = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, u = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(a.x + dx * u - p.x, a.y + dy * u - p.y) };
@@ -489,8 +526,8 @@ const Sim = (() => {
       let pw = mass * s + Math.max(0, h.vx * Math.sign(w.x - h.x)) * .7; if (h.turn) pw *= 1.45;  if (w.st === 'open' || w.st === 'reel' || w.st === 'fold' || w.st === 'trip' || w.st === 'held') pw *= 1.5; if (zone === 'head') pw *= 1.15;
       const spin = !!h.turn, air = !h.ground, name = li < 2 ? (k[0] === 'k' ? (air ? 'Flying knee' : 'Knee') : spin ? 'Spinning kick' : air ? 'Flying kick' : zone === 'legs' ? 'Sweep' : Math.abs(h.ab[li]) > .4 ? 'Roundhouse' : zone === 'head' ? 'High kick' : 'Front kick') : k[0] === 'e' ? 'Elbow' : spin ? 'Backfist' : Math.abs(w.x - h.x) < .56 && vy > 0 ? 'Uppercut' : li === 2 ? 'Jab' : 'Cross';
       const m = S.marks.find(m => m.who === wi); if (air) pw *= 1.25; if (name === 'High kick') pw += 2.6;
-      if (w.mem === name && w.st === 'idle' && !spin && !air) { w.mem = ''; w.vx = clamp(vx * .12, -.8, .8); h.v[li < 2 ? li * 3 + 1 : 7 + (li - 2) * 2] += 3; h.str[li] = null; w.next = Math.min(w.next, S.t + .35); S.ev.push(['guarded', p.x, p.y, wi]); return } // the same blow twice, and he is waiting for it
-      w.mem = name; const dmg = clamp((pw - 1.4) / 6.2, .12, 1.4); w.hp -= dmg;
+      if (w.mem === name && (w.tough || 1) > 1 && w.st === 'idle' && !spin && !air) { w.mem = ''; w.vx = clamp(vx * .12, -.8, .8); h.v[li < 2 ? li * 3 + 1 : 7 + (li - 2) * 2] += 3; h.str[li] = null; w.next = Math.min(w.next, S.t + .35); S.ev.push(['guarded', p.x, p.y, wi]); return } // the same blow twice, and he is waiting for it
+      w.mem = name; const dmg = clamp((pw - 1.4) / 5, .34, 1.4); w.hp -= dmg;
       // what she gives, she feels: the limb gives back and her body stops against theirs
       const o = li < 2 ? li * 3 : 6 + (li - 2) * 2; h.v[o] *= -.25; h.v[o + 1] = Math.abs(h.v[o + 1]) * .5 + 3; h.str[li] = null; h.vx *= .72;
       if (w.hp <= 0 || !m) { if (m) { m.x = p.x; m.y = p.y; const boost = clamp(pw / 6, .7, 1.5); S.zone = zone; S.move = name; strike(S, w, m, vx * boost, zone === 'legs' ? 1.4 : vy * boost, false) } return }
@@ -530,7 +567,7 @@ const Sim = (() => {
     w.tw = (w.tw || 0) + ((w.st === 'hit' && w.kind !== 'boot' ? .6 : w.st === 'wind' ? -.45 : 0) - (w.tw || 0)) * (w.st === 'hit' ? 22 : 9) * DT;
     w.lean += (lean - w.lean) * Math.min(1, Math.sqrt(k) * 1.1 * DT);
     for (let j = 0; j < 11; j++) { let to = pose[j]; if (walk > .05 && j < 6) to = to * (1 - walk) + walk * [s * .5, .3 + Math.max(0, c) * .7, 0, -s * .5, .3 + Math.max(0, -c) * .7, 0][j]; w.v[j] += ((to - w.a[j]) * k - w.v[j] * 2 * Math.sqrt(k) * .86) * DT; w.a[j] += w.v[j] * DT }
-    const m = S.marks.find(m => m.who === i); if (m && !m.hit) { const Q = whoPts(w); m.x = Q.hd.x; m.y = Q.hd.y }
+    const m = S.marks.find(m => m.who === i); if (m && !m.hit) { const Q = whoPts(w), q = S.world ? Q.hd : palm(Q, w.dir); m.x = q.x; m.y = q.y }
   }
 
   // Everyone takes up room. Where two would share a spot, the second passes behind: how far upstage each must stand
@@ -750,8 +787,10 @@ let to = h.e[i], ks = KS[i], kd = KD[i];
     if (h.dead < 0) {
       const P = pts(h);
 for (const m of S.marks) {
-        if (m.hit || (m.bank && S.world !== 1) || (S.world && m.who >= 0) || (m.part != null && m.part !== S.part[S.g]) || (m.g > S.g && (m.hold || m.turn || m.by))) continue;
-        if (m.turn) { if (Math.abs(m.x - h.x) < .6 && (h.spun || 0) > m.turn * 6.1) { strike(S, null, m, 0, 1.5, false); h.spun = 0 } continue }
+        if (m.hit || (m.bank && S.world !== 1) || (S.world && m.who >= 0) || (m.part != null && m.part !== S.part[S.g]) || (m.g > S.g && (S.strict || m.hold || m.turn || m.by))) continue;
+        if (m.turn) { // turning is counted wherever she turns, and two single turns are two turns. Only a stranger has to be turned round where he stands
+          if (m.via) { if (Math.abs(m.x - h.x) < .75 && (h.spun || 0) > m.turn * 6.1) { strike(S, null, m, 0, 1.5, false); h.spun = 0 } m.sp = h.spun || 0; continue }
+          m.x = h.x; m.sp = (m.sp || 0) + Math.max(0, (h.spun || 0) - (h.spun0 || 0)); if (m.sp > m.turn * 6.1) strike(S, null, m, 0, 1.5, false); continue }
         let on = null; for (const k of m.by || ['hN', 'hF', 'tN', 'tF']) {
           const li = LIMB_OF[k]; if (li != null && Math.abs(h.ab[li]) > .5) continue; const q = P[k], r = m.who < 0 ? m.r || (m.hold ? .27 : .23) : .2;
           if ((m.past && (q.x - m.x) * S.mir > m.past) || (q.x - m.x) ** 2 + (q.y - m.y) ** 2 < r * r) { on = k; break }
@@ -759,7 +798,7 @@ for (const m of S.marks) {
         if (m.hold) { m.p = clamp((m.p || 0) + (on ? DT : -DT * .7), 0, m.hold); if (m.p < m.hold - 1e-6) continue }
         if (on) { const b = before[on], q = P[on]; strike(S, S.who[m.who], m, (q.x - b.x) / DT, (q.y - b.y) / DT, false) }
       }
-      hands(S, P, before);
+      h.spun0 = h.spun || 0; hands(S, P, before);
       if (S.world) S.who.forEach((w, i) => { if (w.hitT < 0 && !away(S, w) && Math.abs(w.x - h.x) < 2) touch(S, w, i, P, before) });
       for (const b of S.bul) {
         b.x += b.vx * DT;
@@ -793,16 +832,16 @@ for (const m of S.marks) {
 
   // Look ahead without touching the real thing.
   function look(S, T) {
-    const q = clone(S, true), arc = [], does = [], path = [], hits = [], cracks = [], names = {}; let struck = false; let ghost = null, danger = false, landed = false;
+    const q = clone(S, true), arc = [], does = [], path = [], hits = [], cracks = [], names = {}; let struck = false, when = 9; let ghost = null, danger = false, landed = false;
     for (let t = 0, i = 0; t < (q.things.some(T => T.hot) ? 2.6 : Math.max(T + .75, S.pal && S.pal.on ? 2.2 : 1.35)); t += DT, i++) {
       if (!ghost && t >= T - 1e-6) ghost = { ...pts(q.h), rot: q.h.rot, yaw: q.h.yaw, ground: q.h.ground };
       if (ghost && (q.h.dead >= 0 || (q.h.ground && t > T + .16 && !q.things.some(T => T.hot) && !(t < T + .8 && q.h.will.some((W, i) => W && W.k === 'throw' && q.h.grip[i]))))) break;
       step(q, true);
       for (const e of q.ev) { if (e[0] === 'hit' && !ghost) { hits.push(e[7]); names[e[7]] = e[9] } if (e[0] === 'crack' && !ghost) cracks.push([e[6], e[5], e[7]]); if (e[0] === 'guarded' && !ghost) cracks.push([e[3], 0, 'He is waiting for that']); if (e[0] === 'struck') struck = true; if (!ghost && ['take', 'grab', 'plant', 'throw'].includes(e[0])) does.push(e); if (e[0] === 'fall' || e[0] === 'shot' || e[0] === 'beaten') danger = e[0]; if (e[0] === 'land') landed = true }
       if (i % 5 === 0 && (!q.h.ground)) path.push(v2(q.h.x, q.h.y)); if (i % 3 === 0) for (const T of q.things) if (T.hot) arc.push(v2(T.x, T.y));
-      if (danger) { ghost = ghost || { ...pts(q.h), rot: q.h.rot, ground: false }; break }
+      if (danger) { when = t; ghost = ghost || { ...pts(q.h), rot: q.h.rot, ground: false }; break }
     }
-    return { ghost: ghost || { ...pts(q.h), rot: q.h.rot, ground: q.h.ground }, path, arc, does, hits, cracks, names, struck, strain: S.h.strain, danger, landed };
+    return { when, hp: q.who.map(w => w.hitT >= 0 ? 0 : w.hp), end: q, ghost: ghost || { ...pts(q.h), rot: q.h.rot, ground: q.h.ground }, path, arc, does, hits, cracks, names, struck, strain: S.h.strain, danger, landed };
   }
 
   // ---- a hand-staged scene. Each group is a list of: ['light',x,y,{by,hold}] ['hips',x,y] ['turn',x,n] ['who',x,pose,shoot] ['hand',x] ----
@@ -823,10 +862,10 @@ for (const m of S.marks) {
       else if (k === 'thing') { things.push({ x, y: y || .07, k: o || 'bag', w: acts[g], g }) } else if (k === 'take') { marks.push({ x, y, g, who: -1, thing: things.length, by: [] }); things.push({ x, y, k: o || 'bag', w: acts[g], g }) }
       else if (k === 'light') marks.push({ x, y, g, who: -1, ...(o || {}) }); else if (k === 'hips') marks.push({ x, y, g, who: -1, by: ['pel'] });
       else if (k === 'turn') marks.push({ x, y: 1.2, g, who: -1, turn: y }); else if (k === 'hand') { if (pal == null) pal = x; pals.push({ x, g, stay: y || q.stay }); const P = fk(x, STAND, 0, 0, makePal(x).a, -1); marks.push({ x: P.hN.x, y: P.hN.y, g, who: -2 }) }
-      else { who.push({ x, dir: -1, pose: y, shoot: o === 1, tough: o && o.tough, g }); const P = fk(x, STAND, 0, 0, POSES[y], -1); marks.push({ x: P.hd.x, y: P.hd.y, g, who: who.length - 1 }) }
+      else { who.push({ x, dir: -1, pose: y, shoot: o === 1, tough: o && o.tough, g }); const P = fk(x, STAND, 0, 0, POSES[y], -1), q = acts[g] ? P.hd : palm(P, -1); marks.push({ x: q.x, y: q.y, g, who: who.length - 1 }) }
     }) });
     const part = []; acts.forEach((w, g) => part[g] = g ? part[g - 1] + (acts[g] !== acts[g - 1]) : 0); if (part[part.length - 1]) { marks.forEach(m => m.part = part[m.g]); who.forEach(w => { w.life = acts[w.g]; w.part = part[w.g] }) } // nothing in the next part can be touched before she gets there
-    return { marks, who, obs, things, groups: q.stage.length, pal, pals, acts, part, stay: pals.length ? pals[0].stay : stay, world: acts[0], flip: q.flip, mood: q.mood, sore: q.sore };
+    return { marks, who, obs, things, groups: q.stage.length, pal, pals, acts, part, stay: pals.length ? pals[0].stay : stay, world: acts[0], flip: q.flip, mood: q.mood, sore: q.sore, strict: q.bare };
   }
 
   // ---- the empty room: anything, anywhere, in any order ----
@@ -874,6 +913,6 @@ for (const m of S.marks) {
     }
     return { n, marks, who, groups: g, pal };
   }
-  return { STEPS, stepCmd, named, offer, SEG, body, roomStage, spotFor, MOODS, WIDE, clear, EASY, WAIT, room, rival, order, whoPts, freshWho, LIM, UA, FA, TH, SH, FT, palPts, DT, KEYS, POSES, REST, STAND, fk, pts, ragPts, make, clone, step, pace, perform, look, slice, finale, beginTurn, reachHand, reachFoot, moveHips, moveHead, take, stage, clamp, wrap };
+  return { reach, reaching, STEPS, stepCmd, named, offer, SEG, body, roomStage, spotFor, MOODS, WIDE, clear, EASY, WAIT, room, rival, order, whoPts, freshWho, LIM, UA, FA, TH, SH, FT, palPts, DT, KEYS, POSES, REST, STAND, fk, pts, ragPts, make, clone, step, pace, perform, look, slice, finale, beginTurn, reachHand, reachFoot, moveHips, moveHead, take, stage, clamp, wrap };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
