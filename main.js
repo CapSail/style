@@ -2,7 +2,7 @@
 {
   const $ = i => document.getElementById(i), cv = $('c'), c = cv.getContext('2d'), V = Draw.V, cl = Sim.clamp, lerp = (a, b, t) => a + (b - a) * t;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let joy = 0, pain = 0; let S, draft, hist = [], film = [], mode = 'tale', chap = 0, free = false, seen, cmd, peek, run = null, rep = null, back = null, slow = 0, cam = { x: .4, y: 0, z: 1, ox: 0, oy: 0, k: 1, yaw: .16, pitch: .07, ty: .16, tp: .07 }, gsk = null, shake = 0, stop = 0, punch = 0, dpr = 1, shown = 0, flipT = 1, flipAt = { x: 0, y: 1 }, wake = 0, erupt = 0, holdGo = false, grab = null, line = [], phrase = [], reel = [], dirty = false, dcap = 2, lag = 0, tool = null, after = null, lastTick = -1, custom = null, sc = 0, veil = 1, lite = false;
+  let joy = 0, pain = 0; let S, draft, hist = [], film = [], mode = 'tale', chap = 0, free = false, seen, cmd, peek, run = null, rep = null, back = null, slow = 0, cam = { x: .4, y: 0, z: 1, ox: 0, oy: 0, k: 1, yaw: .16, pitch: .07, ty: .16, tp: .07 }, gsk = null, shake = 0, stop = 0, punch = 0, dpr = 1, shown = 0, flipT = 1, flipAt = { x: 0, y: 1 }, wake = 0, erupt = 0, holdGo = false, grab = null, line = [], phrase = [], reel = [], dirty = false, dcap = 3, lag = 0, tool = null, after = null, lastTick = -1, custom = null, sc = 0, veil = 1, lite = false;
   const YAW = .16, PITCH = .07, store = { get(k, d) { try { return JSON.parse(localStorage.getItem('style.' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('style.' + k, JSON.stringify(v)) } catch { } } };
   seen = store.get('open', 0);
   const LIMBS = ['hN', 'hF', 'tN', 'tF'], JOINTS = ['eN', 'eF', 'kN', 'kF'], HANDLES = [...LIMBS, ...JOINTS, 'pel', 'ch', 'hd', 'spin'];
@@ -301,7 +301,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   addEventListener('keydown', e => { if (e.target.tagName === 'BUTTON') return; if (e.code === 'Space') { e.preventDefault(); mode === 'tale' ? nextLine() : go() } });
 
   // ---- frame ----
-  function size() { dpr = Math.min(devicePixelRatio || 1, 2, dcap); V.w = innerWidth; V.h = innerHeight; cv.width = V.w * dpr; cv.height = V.h * dpr; if (Stage.ready) Stage.resize(V.w, V.h, dpr) } addEventListener('resize', size); size();
+  function size() { dpr = Math.min(devicePixelRatio || 1, 2.75, dcap); V.w = innerWidth; V.h = innerHeight; cv.width = V.w * dpr; cv.height = V.h * dpr; if (Stage.ready) Stage.resize(V.w, V.h, dpr) } addEventListener('resize', size); size();
   function camera(dt, v) {
     const port = V.h > V.w; const fd = v.P.dir || 1; let x0 = v.P.pel.x - (fd > 0 ? .55 : .75), x1 = v.P.pel.x + (fd > 0 ? .75 : .55), top = v.P.pel.y + 1.2; const fit = P => { for (const k of Sim.KEYS) { x0 = Math.min(x0, P[k].x - .28); x1 = Math.max(x1, P[k].x + .28) } }; const act = mode === 'pose' || mode === 'run' && !phrase.length; if (mode === 'run' || mode === 'pose') { fit(v.P); if (peek && act) fit(peek.ghost); if (v.pal && Math.abs(v.pal.P.pel.x - v.P.pel.x) < 2) x0 = Math.min(x0, v.pal.P.pel.x - .3) }
     if (act && peek) { x0 = Math.min(x0, peek.ghost.pel.x - .7); x1 = Math.max(x1, peek.ghost.pel.x + .9); top = Math.max(top, peek.ghost.pel.y + 1.1); for (const p of peek.path) { x1 = Math.max(x1, Math.min(p.x + .6, S.h.x + 4.6)); top = Math.max(top, p.y + .9) } }
@@ -333,7 +333,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   let last = 0, tm = 0, flipD = .6, flipR = [0, 0, 1];
   const limit = k => { const i = LIMBS.indexOf(k) >= 0 ? LIMBS.indexOf(k) : JOINTS.indexOf(k); return i < 0 || !peek.strain ? 0 : peek.strain[[2, 3, 0, 1][i]] };
   function frame(now) {
-    requestAnimationFrame(frame); const dt = cl((now - last) / 1000 || .016, 0, .05); /* a clock can step back; time in the game never does */ last = now; tm += dt; lag = lerp(lag, dt, .02); if (tm > 4 && lag > .026) { if (dcap > 1.5) { dcap = 1.4; size() } else if (!lite) lite = true; else if (dcap > .9) { dcap = Math.max(.9, dcap - .25); size() } if (lite) Stage.shadows(1024); if (dcap < 1) Stage.shadows(0); lag = 0; tm = 0 }
+    requestAnimationFrame(frame); const dt = cl((now - last) / 1000 || .016, 0, .05); /* a clock can step back; time in the game never does */ last = now; tm += dt; lag = lerp(lag, dt, .02); if (tm > 4 && lag > .026) { if (dpr > 2.05) { dcap = 2; size() } else if (dcap > 1.5) { dcap = 1.4; size() } else if (!lite) lite = true; else if (dcap > .9) { dcap = Math.max(.9, dcap - .25); size() } if (lite) Stage.shadows(1024); if (dcap < 1) Stage.shadows(0); lag = 0; tm = 0 }
     if (after && after.typing && after.n < after.txt.length) { after.n = Math.min(after.txt.length, after.n + dt * 46); $('line').textContent = after.txt.slice(0, after.n | 0) }
     if (dirty) { dirty = false; if (mode === 'pose') plan() }
     let rate = 0; if (mode === 'run') { slow = Math.max(0, slow - dt); const left = S.done >= 0 || phrase.length || holdGo ? 1 : (run.T - run.t); stop = Math.max(0, stop - dt); rate = stop > 0 ? 0 : slow > 0 ? .3 : S.done >= 0 ? .75 : cl(.35 + left * 5, .35, 1); advance(dt * rate * (free ? custom.opt.pace || 1 : 1)) } else if (mode === 'back') doBack(dt); else if (mode === 'film') { playFilm(dt); rate = rep && rep.sp || 1 }
