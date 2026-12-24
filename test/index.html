@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Style Test</title><meta name="style-build" content="test"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&family=Jost:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1c0a1f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Style Test"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="A ballerina who is losing her body, and the robber she becomes. Take hold of her and move her, one breath at a time."><meta property="og:title" content="Style"><meta property="og:description" content="A ballerina who is losing her body, and the robber she becomes. Take hold of her and move her, one breath at a time."><meta property="og:image" content="https://capsail.github.io/style/icon-512.png">
+<meta property="og:url" content="https://capsail.github.io/style/test/"><meta property="og:type" content="website"></head>
+<body>
+<p id="load">Style</p>
+<canvas id="c" aria-label="The stage. Drag her hands, feet, head or hips to pose her."></canvas>
+<div id="top"><button id="book" type="button">Chapters</button><button id="snd" type="button" aria-pressed="true">Sound on</button></div>
+<p id="say" aria-live="polite"></p>
+<div id="tools" hidden></div>
+<div id="steps" hidden></div>
+<div id="hands"></div>
+<div id="bar"><div id="left"><button id="stepb" type="button" aria-expanded="false">Steps</button><button id="back" type="button">Rewind</button></div><button id="go" type="button">Go</button><div id="side"><button id="look" type="button">Recenter</button><button id="then" type="button">Add move</button></div></div>
+<div id="film" hidden><input id="fat" type="range" min="0" max="1000" value="0" aria-label="Where in the replay"><div><button id="fhold" type="button">Pause</button><button id="fpace" type="button">True speed</button><button id="fview" type="button">Camera drifts</button><button id="fkeep" type="button">Keep</button><button id="fdone" type="button">Done</button></div></div>
+<div id="room" class="sheet" hidden><div><header><h2>The empty room</h2><button id="roomshut" type="button">Close</button></header><div id="roomin"></div></div></div>
+<div id="tale" hidden><p id="who"></p><p id="line"></p><span>Tap to continue</span></div>
+<div id="end" hidden><h2 id="endt"></h2><div><button id="again" type="button">Watch it again</button><button id="next" type="button">Go on</button></div></div>
+<div id="sheet" class="sheet" hidden><div><header><h2>Her two lives</h2><button id="shut" type="button">Close</button></header><button id="free" type="button"><b>The empty room</b><i>Free play. Your floor, your dancers, no wrong moves. Set it up any way you like.</i></button><button id="get" type="button" hidden>Put Style on my home screen</button><h3>Part One: The half</h3><ol id="list"></ol><h3>Replays</h3><div class="take"><span>Show the replay after every scene</span><button id="freplay" type="button">On</button></div><div id="takes"></div></div></div>
+<div id="inst" role="dialog" aria-label="Install Style" hidden><h2>Keep Style on your phone</h2><p id="instT"></p><div><button id="instB" type="button">Install Style</button><button id="instX" type="button">Not now</button></div></div>
+<script src="sim.js"></script><script src="music.js"></script><script src="skin.js"></script><script src="body.js"></script><script src="wardrobe.js"></script><script src="face.js"></script><script src="viv.js"></script><script src="men.js"></script><script src="stage.js"></script><script src="chapter1.js"></script><script src="story.js"></script><script src="audio.js"></script><script src="draw.js"></script><script src="main.js"></script><script src="app.js"></script>
+<p id="fps" style="position:fixed;left:50%;top:4px;transform:translateX(-50%);margin:0;padding:1px 8px;border-radius:9px;background:#0007;color:#fff;font:12px/16px sans-serif;pointer-events:none;z-index:99">speed</p>
+<script>{let n=0,l=performance.now(),t=l,low=999,w=0;const f=q=>{requestAnimationFrame(f);n++;if(q-t>=1000){const v=Math.round(n*1000/(q-t)),c=document.getElementById('c');if(++w>6&&document.visibilityState==='visible')low=Math.min(low,v);document.getElementById('fps').textContent=v+' a second'+(low<999?', lowest '+low:'')+', '+c.width+'x'+c.height;n=0;t=q}};requestAnimationFrame(f);document.addEventListener('visibilitychange',()=>{w=0;n=0;t=performance.now()})}</script></body></html>
