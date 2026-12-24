@@ -45,6 +45,13 @@ const Draw = (() => {
     const R = q => { const s = A(P.ch, P['e' + q]), e = Sim.wrap(A(P['e' + q], P['h' + q]) - s); return [s < -1.6 ? s + 2 * Math.PI : s, cl(e, 0, 2.3)] }; ECHO.push({ t: v.t, a: [...R('N'), ...R('F'), cl(P.HR - P.R, -.4, .5), cl((.90 - P.pel.y) * 2.2, 0, .9), cl(P.pel.y - 1.05, 0, .5)] }); if (ECHO.length > 260) ECHO.shift();
   }
   const echoAt = t => { let i = ECHO.length - 1; while (i > 0 && ECHO[i].t > t) i--; return ECHO[i].a };
+  // What a dancer does when her hand is taken. She keeps it, turns once under the two hands while she gives up the front of the stage, thanks her, and falls in behind. It is a phrase, so it is always danced to its end, also while the next move is being thought of
+  const DG = q => q.map(v => v * Math.PI / 180), UNDER = DG([2, 3, 30, 52, 108, 62, 162, 16, 64, 62, -4]), CURTSY = DG([24, 52, 8, -20, 62, 44, 62, 18, -50, 14, 14]), AGE = {}, sm = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) };
+  function since(i, q, v, dt) { const t = v.t - q.hitT; if (v.w != null) return t; const A = AGE[i]; if (!A || A.h !== q.hitT || A.t > 9e8) return (AGE[i] = { h: q.hitT, t: Math.max(0, t) }).t; return A.t = Math.max(A.t + dt, t) }
+  function thanks(i, q, v, u, dt) {
+    const a = sm(.12, .50, u), c = sm(1.20, 1.62, u), g = sm(2.0, 2.9, u), run = Math.sin(cl((u - 2) / 1.1, 0, 1) * Math.PI), D = dancing(q, i, v, dt), fl = Math.sin(u * 26) * .16 * run; let A = q.a.map((r, j) => lerp(lerp(lerp(r, UNDER[j], a), CURTSY[j], c), D[j], g)); A[0] += fl; A[3] -= fl; A[1] += Math.abs(fl) * .8; A[4] += Math.abs(fl) * .8; A[2] += run * .7; A[5] += run * .7;
+    const P = stand(q.x + (i % 2 ? .26 : -.18) * sm(2.0, 3.1, u), .05 * a * (1 - c) + .03 * run, .22 * c * (1 - g), A, q.dir); P.yaw = -q.dir * Math.PI * 2 * sm(.34, 1.32, u); if (u > 1.32) P.yaw = 0; return P;
+  }
   const WK = {}, WZ = {}; // each woken dancer's own arms, always easing
   function dancing(q, i, v, dt) {
     const e = echoAt(v.t - .22 - (i % 4) * .13), T = [.06 + e[5] * .75, .06 + e[5] * 1.45, .02, -.16 + e[5] * .6 - e[6] * .9, .10 + e[5] * 1.35, .35 + e[6], ...e.slice(0, 5)], K = WK[i] = WK[i] && WK[i].t <= v.t && v.t - WK[i].t < 1 ? WK[i] : { a: T.slice() }; K.t = v.t;
@@ -53,9 +60,9 @@ const Draw = (() => {
   // Hands that meet. A dancer sees her hand coming, offers her own, holds it a moment and lets it go
   const MEET = {};
   function meet(i, P, q, v, dt) {
-    const m = MEET[i] || (MEET[i] = { w: 0, k: 'N', h: 'N' }), H = heroSk, u = q.hitT >= 0 ? v.t - q.hitT : -1, free = !H.J ? 0 : 1; let best = 9, bk = m.k, bh = m.h, z = P.z || 0;
+    const m = MEET[i] || (MEET[i] = { w: 0, k: 'N', h: 'N' }), H = heroSk, u = q.hitT >= 0 ? q.since || 0 : -1, free = !H.J ? 0 : 1; let best = 9, bk = m.k, bh = m.h, z = P.z || 0;
     for (const h of ['N', 'F']) for (const k of ['N', 'F']) { const a = H.J['h' + h], d = Math.hypot(a[0] - P.ch.x, a[1] - P.ch.y, a[2] - z - (k === 'N' ? .15 : -.15)); if (d < best) { best = d; bk = k; bh = h } }
-    if (m.w < .04) { m.k = bk; m.h = bh } const a = H.J['h' + m.h], d = Math.hypot(a[0] - P.ch.x, a[1] - P.ch.y, a[2] - z - (m.k === 'N' ? .15 : -.15)), want = free * (u > 1.05 ? 0 : 1) * cl((.86 - d) / .26, 0, 1); m.w += (want - m.w) * (1 - Math.exp(-dt * (want > m.w ? 7 : 4)));
+    if (m.w < .04) { m.k = bk; m.h = bh } const a = H.J['h' + m.h], d = Math.hypot(a[0] - P.ch.x, a[1] - P.ch.y, a[2] - z - (m.k === 'N' ? .15 : -.15)), want = free * (u > .95 ? 0 : 1) * cl((.86 - d) / .26, 0, 1); m.w += (want - m.w) * (1 - Math.exp(-dt * (want > m.w ? 7 : 4)));
     if (m.w < .02 || !m.f) return null; const n = m.f.map((s, j) => a[j] - s), l = Math.hypot(...n) || 1, e = m.w * m.w * (3 - 2 * m.w), t = [a[0] - n[0] / l * .035, a[1] - .022, a[2] - n[2] / l * .035];
     return { grab: { [m.k]: m.f.map((s, j) => lerp(s, t[j], e)) }, grip: { [m.k]: { n: [n[0] / l, .5, n[2] / l], w: e } } };
   }
@@ -72,11 +79,11 @@ const Draw = (() => {
       if (q.life != null && q.life !== w) return; // each room has its own people
       if (Math.abs(q.x - V.x) > V.w / V.s * .75 + 2.2) return; let P;
       if (q.rag && w) P = Sim.ragPts(q.rag, q.dir);
-      else if (q.hitT >= 0 && !w) { const u = cl((v.t - q.hitT) / .9, 0, 1), e = u * u * (3 - 2 * u); P = stand(q.x + .5 * e, Math.sin(u * Math.PI) * .10, .55 * e, q.a.map((r, j) => lerp(r, BOW[j], e)), q.dir); const c = cl((v.t - q.hitT - .55) / .8, 0, 1), s = c * c * (3 - 2 * c); if (s > 0) { const D = dancing(q, i, v, dt); P = stand(q.x + .5 * e + (i % 2 ? .34 : -.42) * s, Math.sin(u * Math.PI) * .10 * (1 - s), .55 * e * (1 - s), q.a.map((r, j) => lerp(lerp(r, BOW[j], e), D[j], s)), q.dir) } P.yaw = -u * Math.PI * .9 * q.dir * (1 - s * .72) } // a bow to her, and then she joins the dance
-      else { const b = Math.sin(now * 1.4 + q.x) * .025; P = Sim.whoPts({ ...q, lean: (q.lean || 0) + b * .4, a: q.a.map((r, j) => r + (j > 5 ? b : 0)) }) }
+      else if (q.hitT >= 0 && !w) { q = { ...q, since: since(i, q, v, dt) }; P = thanks(i, q, v, q.since, dt) }
+      else { const b = Math.sin(now * 1.4 + q.x) * .025, me = !w && q.g === v.g ? Math.sin(now * 2.6) * .045 : 0; /* it is her turn: she beckons */ P = Sim.whoPts({ ...q, lean: (q.lean || 0) + b * .4 + Math.abs(me) * .5, a: q.a.map((r, j) => r + (j > 5 ? b : 0) + (j === 7 ? me * 1.6 : j === 6 ? me : 0)) }) }
       if (!q.rag && P.tw == null) P.tw = cl((q.a[6] - q.a[8]) * .30, -.45, .45); // the shoulder follows the fist
       const down = q.rag && w && P.ch.y < .55 && P.pel.y < .55 ? 1 : 0; DN[i] = q.rag ? (DN[i] || 0) + (down - (DN[i] || 0)) * (1 - Math.exp(-dt * 5)) : 0; // whoever is down lies clear of her feet
-      P.z = Math.min(zs[i + 2] || 0, -(.46 + (i % 2) * .16) * DN[i]); if (!w && q.hitT >= 0) { const u = cl((v.t - q.hitT) / 1.1, 0, 1), e = u * u * (3 - 2 * u); P.z = lerp(WZ[i] || 0, -.72 - (i % 3) * .34, e) } else if (!w) WZ[i] = P.z = Math.max(-1.9, P.z); P.z = Math.max(-1.9, P.z); /* nobody ever stands in the curtain */ /* once she is awake she falls in behind: the front of the stage is Style's */ const mt = w ? null : meet(i, P, q, v, dt); const sk = Stage.skeleton(P, { ...(mt || {}), world: w, keep: q.rag ? null : arm('who' + i), dt, clear: q.rag ? null : around(P), wt: w && q.st === 'idle' && q.g > v.g ? .9 : .3, breath: Math.sin(now * 1.6 + i), eye: q.hitT >= 0 && w ? null : hero.O.head.o, tilt: Math.sin(now * .7 + i * 2) * .04 });
+      P.z = Math.min(zs[i + 2] || 0, -(.46 + (i % 2) * .16) * DN[i]); if (!w && q.hitT >= 0) { P.z = lerp(WZ[i] || 0, -.72 - (i % 3) * .34, sm(.36, 1.5, q.since)) } else if (!w) WZ[i] = P.z = Math.max(-1.9, P.z); P.z = Math.max(-1.9, P.z); /* nobody ever stands in the curtain */ /* once she is awake she falls in behind: the front of the stage is Style's */ const mt = w ? null : meet(i, P, q, v, dt); const sk = Stage.skeleton(P, { ...(mt || {}), world: w, keep: q.rag ? null : arm('who' + i), dt, clear: q.rag ? null : around(P), wt: w && q.st === 'idle' && q.g > v.g ? .9 : .3, breath: Math.sin(now * 1.6 + i), eye: q.hitT >= 0 && w ? null : hero.O.head.o, tilt: Math.sin(now * .7 + i * 2) * .04 });
       if (!w) { const m = MEET[i], j = sk.J['h' + m.k]; m.f = mt ? m.f.map((s, a) => lerp(s, [P['h' + m.k].x, P['h' + m.k].y, (P.z || 0) + (m.k === 'N' ? .2 : -.2)][a], .1)) : j.slice() }
       const fe = { ease: loosen('w' + i, q.rag || ['reel', 'fold', 'trip', 'open'].includes(q.st) ? 1 : q.g > v.g ? .9 : 0, dt), feel: ease('w' + i + w, w ? manFeel(q, v) : q.hitT >= 0 ? [.3, 1, 0, 0, 0, .2] : [.15, .30 + .1 * (i % 3)], dt, 11), eye: hero.O.head.o };
       if (w) out.push({ mesh: 'man', sk, opt: o.lite ? { ...GUARD[i % 3], far: true } : { ...GUARD[i % 3], ...fe }, mirror: !o.lite && Math.abs(q.x - V.x) < 2.5 }); else { const k = CORPS[i % 4]; out.push({ mesh: 'bal', sk, opt: o.lite ? { ...k, far: true } : { ...k, ...fe }, tint: k.tint, skirt: Stage.cloth('who' + i, sk, dt, false), mirror: false }) }

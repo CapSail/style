@@ -24,6 +24,8 @@ const Sim = (() => {
     back: deg([-2, 6, 0, -88, 8, 70, 118, 8, -52, 8, 4]),
     leap: deg([82, 6, 75, -72, 8, 75, 74, 8, 142, 14, -6]),
   };
+  // on the stage every one of them holds out one hand to be taken, and only one: the other arm is out of the way behind her
+  const DANCE = { ...POSES, high: deg([10, 6, 0, -22, 6, 30, 126, 14, -46, 16, -6]), passe: deg([72, 122, 70, -2, 4, 0, 108, 14, -40, 24, 0]) };
   const v2 = (x, y) => ({ x, y });
 
   // ab: how far each limb opens sideways, out of the plane she travels in (near leg, far leg, near arm, far arm)
@@ -79,7 +81,7 @@ const Sim = (() => {
   }
 
   // Everyone else on the floor has a body too: joints, a lean, a state of mind.
-  const freshWho = (w, bank) => ({ a: (bank && w.pose !== 'offer' ? WAIT : POSES[w.pose]).slice(), v: REST.map(() => 0), lean: 0, st: 'idle', stT: 0, hp: w.tough || 1, vx: 0, ph: 0, n: 0, last: -9, hitT: -1, rag: null, next: w.shoot ? 1e9 : 0 });
+  const freshWho = (w, bank) => ({ a: (bank && w.pose !== 'offer' ? WAIT : (bank ? POSES : DANCE)[w.pose]).slice(), v: REST.map(() => 0), lean: 0, st: 'idle', stT: 0, hp: w.tough || 1, vx: 0, ph: 0, n: 0, last: -9, hitT: -1, rag: null, next: w.shoot ? 1e9 : 0 });
   const palm = (Q, d) => (Q.hN.x - Q.hF.x) * d > 0 ? Q.hN : Q.hF; // the hand she holds out
   function whoPts(w) { const Q = fk(w.x, 0, 0, w.lean, w.a, w.dir), lo = Math.min(Q.tN.y, Q.tF.y, Q.aN.y - ANK, Q.aF.y - ANK); return fk(w.x, -lo, 0, w.lean, w.a, w.dir) }
   function make(take) {
@@ -87,7 +89,7 @@ const Sim = (() => {
       strict: take.strict || false, opt: take.opt || null, fl: take.flip || 'always', mood: take.mood || null, sore: take.sore || 0, acts: take.acts || null, part: take.part || null, pals: take.pals || [], np: 1, home: take.world || 0, pal: take.pal != null ? makePal(take.pal, take.stay) : null, obs: (take.obs || []).map(o => ({ ...o })), t: 0, mir: 1, world: take.world || 0, g: 0, hits: 0, done: -1, ev: [], bul: [], things: (take.things || []).map(q => ({ vx: 0, vy: 0, by: -1, fly: 0, ...q })), marks: take.marks.map(m => ({ ...m, hit: false })),
       who: take.who.map(w => ({ ...w, ...freshWho(w) })), groups: take.groups,
       h: {
-        pt: [null, null], of: [0, 0, 0, 0, 0, 0], ov: [0, 0, 0, 0, 0, 0], hx: 0, hy: STAND, dir: 1, about: 0, x: 0, y: STAND, vx: 0, vy: 0, rot: 0, L: 0, lean: 0, lv: 0, lt: 0, tx: 0, ty: STAND, a: (take.world === 1 ? EASY : REST).slice(), v: REST.map(() => 0), t: (take.world === 1 ? EASY : REST).slice(), e: (take.world === 1 ? EASY : REST).slice(),
+        pt: [null, null], of: [0, 0, 0, 0, 0, 0], ov: [0, 0, 0, 0, 0, 0], hx: 0, hy: STAND, dir: 1, about: 0, x: 0, y: STAND, vx: 0, vy: 0, rot: 0, L: 0, lean: 0, lv: 0, lt: 0, low: 0, tx: 0, ty: STAND, a: (take.world === 1 ? EASY : REST).slice(), v: REST.map(() => 0), t: (take.world === 1 ? EASY : REST).slice(), e: (take.world === 1 ? EASY : REST).slice(),
         grip: [null, null], will: [null, null], vault: null, ev: REST.map(() => 0), pir: null, ground: true, launch: null, deep: 0, dead: -1, rag: null, air: 0, user: [0, 0, 0, 0], aim: [null, null, null, null], str: [null, null, null, null], strain: [0, 0, 0, 0], ab: [0, 0, 0, 0], abt: [0, 0, 0, 0], yaw: 0, tw: 0, twt: 0, twv: 0, turn: 0, tip: 0, hold: 0, hurt: 0, hurtT: -9,
         feet: (P => [{ m: 'pin', x: P.tN.x }, { m: 'pin', x: P.tF.x }])(fk(0, STAND, 0, 0, take.world === 1 ? EASY : REST))
       }
@@ -97,10 +99,10 @@ const Sim = (() => {
   function clone(S, light) {
     const h = S.h;
     return {
-      pal: S.pal && { ...S.pal, a: S.pal.a.slice(), v: S.pal.v.slice() }, t: S.t, mir: S.mir, strict: S.strict, opt: S.opt, fl: S.fl, mood: S.mood, sore: S.sore, acts: S.acts, part: S.part, pals: S.pals, np: S.np, home: S.home, world: S.world, g: S.g, T: S.T, hits: S.hits, done: S.done, ev: [], groups: S.groups,
+      pal: S.pal && { ...S.pal, a: S.pal.a.slice(), v: S.pal.v.slice() }, t: S.t, mir: S.mir, strict: S.strict, opt: S.opt, fl: S.fl, mood: S.mood, sore: S.sore, acts: S.acts, part: S.part, pals: S.pals, np: S.np, home: S.home, world: S.world, g: S.g, T: S.T, gt: S.gt, t0: S.t0, hits: S.hits, done: S.done, ev: [], groups: S.groups,
       bul: S.bul.map(b => ({ ...b })), things: S.things.map(q => ({ ...q })), marks: S.marks.map(m => ({ ...m })), obs: S.obs.map(o => ({ ...o })),
       tok: S.tok, who: S.who.map(w => ({ ...w, a: w.a.slice(), v: w.v.slice(), rag: light ? null : cloneRag(w.rag) })),
-      h: { ...h, pt: h.pt.slice(), of: h.of.slice(), ov: h.ov.slice(), a: h.a.slice(), v: h.v.slice(), t: h.t.slice(), e: h.e.slice(), ev: h.ev.slice(), pir: h.pir && { ...h.pir }, grip: h.grip.map(q => q && { ...q }), will: h.will.map(q => q && { ...q }), vault: h.vault && { ...h.vault }, user: h.user.slice(), aim: h.aim.slice(), ab: h.ab.slice(), abt: h.abt.slice(), str: h.str.map(q => q && { ...q }), strain: h.strain.slice(), launch: h.launch && { ...h.launch }, way: h.way && { ...h.way }, gait: h.gait && { ...h.gait }, feet: h.feet.map(f => ({ ...f })), rag: light ? null : cloneRag(h.rag) }
+      h: { ...h, pt: h.pt.slice(), of: h.of.slice(), ov: h.ov.slice(), a: h.a.slice(), v: h.v.slice(), t: h.t.slice(), e: h.e.slice(), ev: h.ev.slice(), pir: h.pir && { ...h.pir }, grip: h.grip.map(q => q && { ...q }), will: h.will.map(q => q && { ...q }), vault: h.vault && { ...h.vault }, user: h.user.slice(), aim: h.aim.map(q => q && { ...q }), ab: h.ab.slice(), abt: h.abt.slice(), str: h.str.map(q => q && { ...q }), strain: h.strain.slice(), launch: h.launch && { ...h.launch }, way: h.way && { ...h.way }, gait: h.gait && { ...h.gait }, feet: h.feet.map(f => ({ ...f })), rag: light ? null : cloneRag(h.rag) }
     };
   }
 
@@ -156,11 +158,11 @@ const Sim = (() => {
   // Real ranges, in degrees. Past them she strains, and past that she has to move something else.
   const LIM = { back: -92, front: 140, shBack: -62, shUp: 186, elbow: 145, knee: 140 };
   const away = (S, w) => w.life != null && (w.life !== S.world || (w.part != null && S.part && w.part !== S.part[Math.min(S.g, S.groups - 1)])); // someone who belongs to her other life is simply not in this room
-  const foeNear = (S, x, y) => S.world === 1 && S.who.some(w => w.hitT < 0 && !away(S, w) && Math.abs(w.x - x) < .42 && y > .15 && y < 1.95);
+  const foeNear = (S, x, y) => S.world === 1 && S.who.some(w => w.hitT < 0 && !away(S, w) && Math.abs(w.x - (S.h.half && S.h.mx != null ? 2 * S.h.mx - x : x)) < .42 && y > .15 && y < 1.95);
   const GUARD = [54, 112, 40, 118].map(v => v * D);
   const rival = S => S.world !== 1 ? null : S.who.reduce((b, w) => w.hitT < 0 && !w.shoot && !away(S, w) && w.g <= S.g && Math.abs(w.x - S.h.x) < 2.2 && (!b || Math.abs(w.x - S.h.x) < Math.abs(b.x - S.h.x)) ? w : b, null);
   // a blow is the whole body: weight goes in, hips turn over, the other hand stays home
-  function commit(S, li, x, y, k) { const h = S.h, f = rival(S); h.aim[li] = { k: k || ['tN', 'tF', 'hN', 'hF'][li], z: y > 1.42 ? 'head' : y > .84 ? 'body' : 'legs', x, y }; if (!f || !h.ground || h.launch) return; const s0 = Math.sign(f.x - h.x) || 1, s = h.half ? -s0 : s0, rear = li % 2, close = k ? .37 : f.st !== 'idle' && f.st !== 'wind' && f.st !== 'hit' && li > 1 ? .50 : 0; if (close && Math.abs(f.x - h.x) < 1.15) { h.tx = f.x - s0 * close; h.far = true } h.lt = s * (li < 2 ? -.16 : rear ? .20 : .12); h.twt = s * (li < 2 ? .34 : .62) * (rear ? -1 : 1); if (li > 1 && !close) h.tx += s0 * (rear ? .13 : .08); h.ty = Math.min(h.ty, li < 2 ? .89 : y < 1.15 ? .80 : .86) }
+  function commit(S, li, x, y, k) { const h = S.h, f = rival(S); h.aim[li] = { k: k || ['tN', 'tF', 'hN', 'hF'][li], z: y > 1.42 ? 'head' : y > .84 ? 'body' : 'legs', x, y, w: f ? S.who.indexOf(f) : -1, ox: f ? (h.half && h.mx != null ? 2 * h.mx - x : x) - f.x : 0 }; if (!f || !h.ground || h.launch) return; const s0 = Math.sign(f.x - h.x) || 1, s = h.half ? -s0 : s0, rear = li % 2, close = k ? .37 : f.st !== 'idle' && f.st !== 'wind' && f.st !== 'hit' && li > 1 ? .50 : 0; if (close && Math.abs(f.x - h.x) < 1.15) { h.tx = f.x - s0 * close; h.far = true } h.lt = s * (li < 2 ? -.16 : rear ? .20 : .12); h.twt = s * (li < 2 ? .34 : .62) * (rear ? -1 : 1); if (li > 1 && !close) h.tx += s0 * (rear ? .13 : .08); h.ty = Math.min(h.ty, li < 2 ? .89 : y < 1.15 ? .80 : .86) }
   function shoulder(h, i, q) { while (q < -118 * D) q += 2 * Math.PI; while (q > 242 * D) q -= 2 * Math.PI; const c = clamp(q, LIM.shBack * D, LIM.shUp * D); h.strain[2 + i] = Math.abs(q - c); return c }
   function open(h, n, z, d, lo, hi) { const q = Math.atan2(z || 0, Math.max(d, .22)), c = clamp(q, lo, hi); h.abt[n] = c; h.strain[n] = Math.max(h.strain[n], Math.abs(q - c)); return Math.cos(c) }
   function reachHand(S, i, x, y, ghost, z) {
@@ -201,22 +203,24 @@ const Sim = (() => {
     }
   }
   function turnBy(S, n) { // a pirouette on stage, a spinning strike in the other life
-    const h = S.h; n = clamp(Math.round(n * 2) / 2, -3, 3); if (!n) return; h.half = Math.abs(n * 2) % 2; if (!h.turn) h.spun = h.spun0 = 0; h.pir = null; h.turn = n * 2 * Math.PI - wrap(h.yaw); /* whatever she had begun, she always finishes square */
+    const h = S.h; n = clamp(Math.round(n * 2) / 2, -60, 60); if (!n) return; h.half = Math.abs(n * 2) % 2; if (!h.turn) h.spun = h.spun0 = 0; h.pir = null; h.turn = n * 2 * Math.PI - wrap(h.yaw); /* whatever she had begun, she always finishes square */
     if (h.half && Math.abs(n) < 1) { if (h.ground && !h.launch) { swing(h, 1, h.x + .10); h.ty = Math.max(h.ty, Math.min(.96, STAND + .02)) } return } // about face: she steps round, nothing more
     const legs = !h.user[0] && !h.user[1], arms = [!h.user[2], !h.user[3]];
     if (h.ground && !h.launch) { // nobody spins from nothing: she sinks and winds the other way, pushes, gathers in to go faster, and opens to stop
-      const q = !!rival(S), N = Math.abs(n), p = { a: h.turn, d: Math.sign(n), t: 0, w: q ? .14 : .34, s: N * (q ? .36 : N > 1.6 ? .46 : .52) + .22, e: q ? .14 : .30, legs, arms, up: false }; p.T = p.w + p.s + p.e; h.pir = p; h.user[1] = legs ? 1 : h.user[1]; h.feet.forEach((f, i) => legs && f.m === 'free' && swing(h, i, h.x + (i ? -.20 : .12))); return
+      const q = !!rival(S), N = Math.abs(n), p = { a: h.turn, d: Math.sign(n), t: 0, w: q ? .14 : .34, s: Math.min(N, 3) * (q ? .36 : N > 1.6 ? .46 : .52) + Math.max(0, N - 3) * .30 + .22, /* once she is whirling the turns come quicker */ e: q ? .14 : .30, legs, arms, up: false }; p.T = p.w + p.s + p.e; h.pir = p; h.user[1] = legs ? 1 : h.user[1]; h.feet.forEach((f, i) => legs && f.m === 'free' && swing(h, i, h.x + (i ? -.20 : .12))); return
     }
     if (arms[0]) { h.t[SN] = 62 * D; h.t[EN] = 78 * D } if (arms[1]) { h.t[SF] = 66 * D; h.t[EF] = 74 * D }
   }
-  function moveHips(S, dx, dy) {
-    const h = S.h; if (!h.ground) return;
-    h.launch = null;
-    if (dy > .17) {
-      h.launch = { t: 0, vx: clamp(dx * 3.5, -3.4, 3.8), vy: clamp(2.2 + (dy - .17) * 3, 2.2, 3.25) + h.deep * .3 };
+  // a drag across the floor is a walk, even when the thumb drifts upward on the way. To leap she has to be pulled up as well as along; at something to jump over, or in her partner's arms, a small lift is enough
+  function lifts(S, dx, dy) { const h = S.h, s = Math.sign(dx); if (dy <= .17) return false; if (S.pal && S.pal.on) return true; if (S.obs.some(o => o.k !== 'gate' && !o.gone && (o.x - h.x) * s > 0 && Math.abs(o.x - h.x) < Math.abs(dx) + (o.w || .2) / 2 + .5)) return true; return dy > .17 + .17 * Math.abs(dx) }
+  function moveHips(S, dx, dy, own) { // own: nobody took hold of her hips, she only leans after a hand or a foot
+    const h = S.h; if (!h.ground) return; if (own && h.low) dy = Math.min(dy, 0) + h.low - STAND; const up = lifts(S, dx, dy); if (!up && dy > .05 && Math.abs(dx) > .6) dy = .05;
+    h.launch = null; if (!own) h.low = up || STAND + dy > .80 ? 0 : Math.max(.42, STAND + dy);
+    if (up) {
+      h.launch = { t: 0, vx: clamp(dx * 2.7, -2.7, 3.0), vy: clamp(2.2 + (dy - .17) * 3, 2.2, 3.25) + h.deep * .3 };
       if (S.pal && S.pal.on) { h.launch.vx = clamp(h.launch.vx, -1.2, 1.6); h.launch.vy = clamp(h.launch.vy, 3, 3.9) }
       h.tx = h.x + clamp(dx * .1, -.1, .1); h.ty = .66; prepare(S, h.launch);
-    } else { const far = rival(S) || (S.pal && S.pal.on) ? 0 : 1.3; h.tx = h.x + clamp(dx, -1.1 - far, 1.3 + far); /* pull her further and she walks further */ if (!S.world) for (const w of S.who) if (w.hitT < 0 && !away(S, w)) { const e = h.tx - w.x; if (Math.abs(e) < .56 && Math.abs(h.x - w.x) > .3) h.tx = w.x + (Math.abs(h.x - w.x) > .5 ? Math.sign(h.x - w.x) : Math.sign(e) || 1) * .56 } if (S.world) for (const w of S.who) if (w.hitT < 0 && w.g <= S.g && !away(S, w)) { const s = Math.sign(w.x - h.x) || 1; if ((h.tx - h.x) * s > 0 && (h.tx - w.x) * s > -.52 && (h.x - w.x) * s < 0) h.tx = (h.x - w.x) * s > -.52 ? h.x : w.x - s * .52 } /* a person is not a door: she stops in front of him */ h.far = Math.abs(dx) > .1; h.ty = clamp(STAND + dy, .42, 1.03); if (Math.abs(dx) > .12) h.feet.forEach((f, i) => f.m === 'free' && swing(h, i, h.tx + .15)) }
+    } else { const f_ = rival(S), far = f_ && !((f_.x - h.x) * Math.sign(dx) > 0 && Math.abs(dx) > Math.abs(f_.x - h.x) + .2) || (S.pal && S.pal.on) ? 0 : 1.3; h.tx = h.x + clamp(dx, -1.1 - far, 1.3 + far); /* pull her further and she walks further */ if (!S.world) for (const w of S.who) if (w.hitT < 0 && !away(S, w)) { const e = h.tx - w.x; if (Math.abs(e) < .56 && Math.abs(h.x - w.x) > .3) h.tx = w.x + (Math.abs(h.x - w.x) > .5 ? Math.sign(h.x - w.x) : Math.sign(e) || 1) * .56 } if (S.world) for (const w of S.who) if (w.hitT < 0 && w.g <= S.g && !away(S, w)) { const s = Math.sign(w.x - h.x) || 1; if ((h.tx - h.x) * s > 0 && (h.tx - w.x) * s > -.52 && (h.x - w.x) * s < 0) if ((h.tx - w.x) * s > .12) { h.tx = w.x + s * Math.max(.62, (h.tx - w.x) * s); h.by = S.t + 1.4 } else h.tx = (h.x - w.x) * s > -.52 ? h.x : w.x - s * .52 } /* pulled at him she stops in front of him; pulled past him she slips round behind him */ h.far = Math.abs(dx) > .1; h.ty = clamp(STAND + dy, .42, 1.03); if (Math.abs(dx) > .12) h.feet.forEach((f, i) => f.m === 'free' && swing(h, i, h.tx + .15)) }
   }
   // ---- how she travels. Hips move evenly over feet that stay where they are put; every step is planned before she takes it ----
   // a jump is always prepared: she runs into it if it travels, she sinks, then she pushes. Nobody leaves the floor out of nowhere
@@ -226,13 +230,14 @@ const Sim = (() => {
     if (a < .16) a = 0; const n = !a ? 0 : moving || quick ? 1 : 2, sink = quick ? .20 : .34 - low * .16; l.t = n * (quick ? .2 : .26) + (n ? .08 : sink); l.T = l.t; l.run = a; l.n = n;
   }
   function travel(S, base, T) { // called when every order is in: how long is this walk, and which foot arrives last?
-    const h = S.h; h.way = null; if (!h.ground) return T; if (h.launch) return h.launch.T + (T - .15);
+    const h = S.h; h.way = null; S.rest = 0; if (!h.ground) return T; if (h.launch) return h.launch.T + (T - .15);
     const dx = h.tx - h.x, d = Math.abs(dx), foe = rival(S), up = h.feet.findIndex((f, i) => f.m === 'free' && h.user[i] && !(h.turn && !h.half)); if (d < .2 || (h.turn && !h.half) || h.feet.some((f, i) => h.user[i] && f.m === 'swing') || (S.pal && S.pal.on && d < .3)) return T;
     if (up >= 0 && d < .34) return T;
-    const n = Math.max(1, Math.round(d / (S.world ? .66 : .60))), ts = foe ? .29 : S.world ? .33 : .40, wait = h.half ? .40 : 0; let t = Math.max(T, n * ts + (Math.abs(h.vx) < .3 && !foe ? .08 : 0)); t = Math.round(t / DT) * DT;
+    const n = Math.max(1, Math.round(d / (S.world ? .66 : d > 1.7 ? .52 : .45))), ts = foe ? .29 : S.world ? .33 : d > 1.7 ? .34 : .37, wait = h.half ? .40 : 0; let t = Math.max(T, n * ts + (Math.abs(h.vx) < .3 && !foe ? .08 : 0)); t = Math.round(t / DT) * DT;
     h.way = { x1: h.tx, n, t, up: up >= 0 ? up : -1, foe: !!foe }; if (up >= 0) h.feet = base.h.feet.map(f => ({ ...f, ...(f.m === 'free' ? { m: 'free' } : {}) }));
-    return Math.max(T, wait + t + (up >= 0 ? .36 : 0));
+    S.rest = S.world || foe || up >= 0 || cl_(h) ? 0 : .42; return Math.max(T, wait + t + (up >= 0 ? .36 : 0)); // rest: time to bring her feet together, if nothing follows
   }
+  const cl_ = h => h.user[0] || h.user[1]; // a leg she was given to hold is not brought in
   function face(S, x0, x1) { // a walk that would end inside a desk, or on the far side of it, ends in front of it
     if (S.world !== 1) return x1; const s = Math.sign(x1 - x0) || 1; for (const o of S.obs) if (o.k === 'desk') { const x = o.x - s * (o.w / 2 + OB.reach); if ((o.x - x0) * s > 0 && (x1 - x) * s > 0) x1 = (x - x0) * s > 0 ? x : x0 } return x1;
   }
@@ -246,9 +251,9 @@ const Sim = (() => {
     const h = S.h, g = h.gait, ts = g.T / g.n; g.t += DT; const k = Math.min(g.n - 1, Math.floor((g.t - 1e-6) / ts));
     if (k !== g.k && g.t < g.T) { g.k = k; const i = (g.i + k) % 2, [xe, ve] = along(g, (k + 1) * ts), s = Math.sign(g.x1 - g.x0) || 1; let to = xe + clamp(Math.abs(ve) * ts * .5 + .05, .08, .36) * s; if (g.up >= 0 && k === g.n - 1) to = g.x1 + .06; to -= S.world ? .05 * s : 0; if (g.jump && k === g.n - 1) to = xe + .20 * s; if (h.feet[i].m !== 'swing' || !h.feet[i].gait) { swing(h, i, to); Object.assign(h.feet[i], { gait: 1, T: ts * .94, t: 0, s }) } }
     let [x, v] = along(g, g.t); if (g.stop != null && (x - g.stop) * Math.sign(g.x1 - g.x0) > 0) { x = g.stop; v = 0 } // held is held: the plan never runs on without her
-    const q = g.t / ts % 1, bob = (g.jump ? 0 : S.world ? .022 : .014) * -Math.cos(2 * Math.PI * q), base = Math.min(h.ty, g.up >= 0 || h.ty < .86 ? h.ty : S.world ? .875 : .885) - .012;
+    const q = g.t / ts % 1, bob = (g.jump ? 0 : S.world ? .022 : .010) * -Math.cos(2 * Math.PI * q), base = Math.min(h.ty, g.up >= 0 || h.ty < .86 ? h.ty : S.world ? .875 : .905) - (S.world ? .012 : .004);
     h.vx = (x - h.x) / DT; h.hx = h.tx = x + v * .1; h.x = x; const to = g.jump ? g.y0 + (.68 - g.y0) * ease(clamp((g.t / g.T - .3) / .7, 0, 1)) : base + bob; h.vy += ((to - h.y) * 230 - h.vy * 27) * DT; h.hy = h.y;
-    if (g.t >= g.T - 1e-6) { h.gait = null; if (g.up >= 0) { h.feet[g.up] = { m: 'free' }; h.tx = g.x1; h.hx = h.x } }
+    if (g.t >= g.T - 1e-6) { h.gait = null; if (!S.world && !g.jump && g.up < 0 && !h.aim.some(Boolean) && !h.low) { const i = (g.i + g.n) % 2, s = Math.sign(g.x1 - g.x0) || 1; h.tx = h.x + .10 * s; swing(h, i, (h.feet[1 - i].x ?? h.x) - .13 * s); h.feet[i].close = 1 } /* the back foot is drawn in, pointed, and she stands */ if (g.up >= 0) { h.feet[g.up] = { m: 'free' }; h.tx = g.x1; h.hx = h.x } }
   }
   function tiltHead(S, dx) { S.h.t[NK] = clamp(dx * 2.4, -.6, .7) }
   function moveHead(S, dx) {
@@ -263,9 +268,9 @@ const Sim = (() => {
     for (let n = i * 3; n < i * 3 + 3; n++) h.ov[n] = clamp(h.ov[n], -7, 7); // she changed her mind mid-step: the old step must not fling the leg past the new one
   }
   function beginTurn(S) {
-    const h = S.h; h.will = [null, null]; h.user = [0, 0, 0, 0]; h.aim = [null, null, null, null]; h.spin = 0; h.far = false; h.strain = [0, 0, 0, 0]; h.abt = [0, 0, 0, 0]; h.t[NK] = 0; h.gait = h.way = null; if (h.ground && h.ty < STAND && !(h.soak > 0)) h.ty = STAND; // a plie always wants to rise
+    const h = S.h, held = [0, 1, 2, 3].map(i => h.user[i] && !h.aim[i] && !h.turn); S.gt = S.g; S.t0 = S.t; h.will = [null, null]; h.user = [0, 0, 0, 0]; h.aim = [null, null, null, null]; h.mx = null; h.spin = 0; h.far = false; h.strain = [0, 0, 0, 0]; h.abt = [0, 0, 0, 0]; h.t[NK] = 0; h.gait = h.way = null; if (h.ground && (h.low || h.ty < STAND) && !(h.soak > 0)) h.ty = tall(h);
     const foe = rival(S); h.twt = 0; h.guard = !!foe; if (foe && h.ground && !h.launch) { // she fights from a stance, not from a line: knees soft, hands home, chin down, feet under her
-      [h.t[SN], h.t[EN], h.t[SF], h.t[EF]] = GUARD; h.t[NK] = .10; h.ty = .845; h.lt = .06 * Math.sign(foe.x - h.x); h.feet.forEach((f, i) => { if (f.m === 'free') swing(h, i, h.x + (i ? -.17 : .19)) }) }
+      GUARD.forEach((q, i) => { if (!held[2 + (i >> 1)]) h.t[6 + i] = q }); /* an arm that was placed stays where it was put */ h.t[NK] = .10; h.ty = Math.min(tall(h), .845); h.lt = .06 * Math.sign(foe.x - h.x); h.feet.forEach((f, i) => { if (f.m === 'free') swing(h, i, h.x + (i ? -.17 : .19)) }) }
     if (S.world && !foe && h.ground && !h.launch) h.feet.forEach((f, i) => f.m === 'free' && swing(h, i, h.x + (i ? -.10 : .13))); // a robber stands on two feet
     if (h.ground) h.tx = h.feet.some(f => f.m === 'free') ? h.tx : h.x + h.vx * .22;
   }
@@ -283,13 +288,14 @@ const Sim = (() => {
   }
   // the last picture. On the stage she opens to the house and holds it; in the other life she just lets her hands down
   function finale(S) {
-    const h = S.h; if (!h.ground || h.dead >= 0) return; h.user = [0, 0, 1, 1]; h.guard = false; h.lt = 0;
+    const h = S.h; if (!h.ground || h.dead >= 0) return; h.user = [0, 0, 1, 1]; h.guard = false; h.lt = 0; h.low = 0;
     if (S.world) { h.t[SN] = 8 * D; h.t[EN] = 30 * D; h.t[SF] = -6 * D; h.t[EF] = 26 * D; return }
     h.t[SF] = 132 * D; h.t[EF] = 12 * D; h.t[SN] = -52 * D; h.t[EN] = 8 * D; h.abt = [0, 0, .30, .42]; h.t[NK] = -.16; h.ty = .93;
     h.feet.forEach((f, i) => { if (f.m === 'free') swing(h, i, h.x + (i ? -.24 : .10)) });
   }
   const beat = S => S.h.ground ? (S.world ? .5 : .66) : .36; // dance breathes; a robbery does not
 
+  const tall = h => h.low || STAND; // where her hips go home to: up, unless she was put down low. Then she stays there until her hips are moved
   const slice = S => S.T || beat(S); // a walk or a prepared jump takes as long as it takes
 
   // How long a turn lasts, in one place: the live game, a line of moves planned ahead and the tests all count the same way
@@ -298,7 +304,7 @@ const Sim = (() => {
     if (r.c != null && r.t < r.c + 1.3 && !(S.h.ground && r.t > r.c + 1)) { if (r.t >= r.T - 1e-6) { if (S.h.ground) beginTurn(S); r.T = r.t + .5 } return '' } // crossing: she finishes the move and lands in the new room before anyone takes hold of her
     return r.t >= r.T - 1e-6 ? 'turn' : '';
   }
-  function perform(S, T) { const r = { t: 0, T }; for (let i = 0; i < 1200; i++) { step(S); const e = pace(S, r); if (e) return e } return 'turn' } // the same turn, played in no time
+  function perform(S, T) { const r = { t: 0, T }; for (let i = 0; i < Math.max(1200, T / DT + 600); i++) { step(S); const e = pace(S, r); if (e) return e } return 'turn' } // the same turn, played in no time
 
   // Turn what the thumb asked for into orders. If a hand or foot can't get there, the rest of her goes too.
   function order(S, cmd) {
@@ -380,7 +386,7 @@ const Sim = (() => {
     return c;
   }
   function strikePose(S, q, half) {
-    const h = S.h, leg = (i, v) => { v.slice(0, 3).forEach((a, j) => h.t[i * 3 + j] = a * D); h.abt[i] = v[3] || 0; h.user[i] = 1; if (v[0] < -40 || v[0] > 60) h.str[i] = h.ground && !h.launch ? { t: .13, k: 1.5, soft: 1 } : null };
+    const h = S.h; if (h.ground && !h.launch && h.low && q.w && !q.hip) { h.low = 0; h.ty = STAND } const leg = (i, v) => { v.slice(0, 3).forEach((a, j) => h.t[i * 3 + j] = a * D); h.abt[i] = v[3] || 0; h.user[i] = 1; if (v[0] < -40 || v[0] > 60) h.str[i] = h.ground && !h.launch ? { t: .13, k: 1.5, soft: 1 } : null };
     let w = q.sw ? 1 : 0; if (half) w ^= 1; if (q.air) { leg(w, q.air[0]); leg(1 - w, q.air[1]) } if (q.w) { leg(w, q.w); lift(S, w) }
     if (q.arms) { const s = (q.other ? w : 0) ^ (half ? 1 : 0); q.arms.forEach((v, i) => { const k = i ^ s; h.t[6 + k * 2] = v[0] * D; h.t[7 + k * 2] = v[1] * D; h.abt[2 + k] = v[2]; h.user[2 + k] = 1 }) }
     if (q.up && h.ground && !h.launch) h.ty = Math.max(h.ty, .985); if (q.lt) h.lt = q.lt; if (q.nk) h.t[NK] = q.nk * D;
@@ -393,21 +399,21 @@ const Sim = (() => {
   function orderR(S, cmd) {
     const T0 = beat(S), g0 = S.h.ground, base = clone(S, true); base.T = 0; let T = T0, D, hip = cmd.hip, P;
     for (let pass = 0; pass < 4; pass++) {
-      D = clone(base, true); beginTurn(D); const use = cmd.use || [], ask = cmd.limb.slice(0, 2).map((q, i) => { if (!q || (cmd.joint && cmd.joint[i])) return null; const L = offer(base, i, q.x, q.y), p = L.find(o => o.k === use[i]) || L[0]; return p ? { ...p, x: p.x != null ? p.x : q.x, y: q.y } : null }); if (hip) moveHips(D, hip.x, hip.y); if (cmd.chest) moveHead(D, cmd.chest); else if (g0 && !D.h.launch) cmd.limb.slice(0, 2).forEach((q, i) => { if (!q || q.y >= .66) return; const pick = ask[i] && ask[i].k === 'take'; D.h.lt = Math.max(D.h.lt, pick ? clamp((.98 - q.y) * 1.25, 0, 1.1) : clamp((.66 - q.y) * .5, 0, .13)); D.h.ty = Math.min(D.h.ty, pick ? clamp(.52 + q.y * .5, .5, .84) : clamp(.50 + q.y * .55, .5, .86)) }); /* something low: her knees go first and her back stays long. Only to pick a thing off the floor does she fold */ if (cmd.head) tiltHead(D, cmd.head);
-      const foe = rival(D); let tn = cmd.turn; if (!tn && g0 && !D.h.launch && ((foe && foe.x < D.h.x - .12) || (!foe && hip && hip.x < -.5))) tn = .5; const half = Math.abs(Math.round(tn * 2)) % 2; if (half) turnBy(D, tn); if (cmd.pose) strikePose(D, cmd.pose, half); ask.forEach((q, i) => { if (q) D.h.will[half ? i ^ 1 : i] = q }); // she turns to whoever is behind her, and to walk the other way
+      D = clone(base, true); beginTurn(D); const use = cmd.use || [], ask = cmd.limb.slice(0, 2).map((q, i) => { if (!q || (cmd.joint && cmd.joint[i])) return null; const L = offer(base, i, q.x, q.y), p = L.find(o => o.k === use[i]) || L[0]; return p ? { ...p, x: p.x != null ? p.x : q.x, y: q.y } : null }); if (hip) moveHips(D, hip.x, hip.y, !cmd.hip); if (cmd.chest) moveHead(D, cmd.chest); else if (g0 && !D.h.launch) cmd.limb.slice(0, 2).forEach((q, i) => { if (!q || q.y >= .66) return; const pick = ask[i] && ask[i].k === 'take'; D.h.lt = Math.max(D.h.lt, pick ? clamp((.98 - q.y) * 1.25, 0, 1.1) : clamp((.66 - q.y) * .5, 0, .13)); D.h.ty = Math.min(D.h.ty, pick ? clamp(.52 + q.y * .5, .5, .84) : clamp(.72 + q.y * .2, .72, .86)) }); /* something low: her knees go first and her back stays long. Only to pick a thing off the floor does she fold */ if (cmd.head) tiltHead(D, cmd.head);
+      const foe = rival(D); let tn = cmd.turn; if (!tn && g0 && !D.h.launch && ((foe && foe.x < D.h.x - .30 && !S.who.some(w => w.hitT < 0 && !w.shoot && !away(S, w) && w.g <= S.g && w.x > D.h.x + .1 && w.x < D.h.x + 1.5) && !cmd.limb.some(q => q && q.x > D.h.x + .15) || foe && foe.x < D.h.x - .12 && [...cmd.limb, ...(cmd.joint || [])].some(q => q && Math.abs(q.x - foe.x) < .45 && q.x < D.h.x - .1)) || (!foe && hip && hip.x < -.5))) tn = .5; const half = Math.abs(Math.round(tn * 2)) % 2; if (half) turnBy(D, tn); if (cmd.pose) strikePose(D, cmd.pose, half); ask.forEach((q, i) => { if (q) D.h.will[half ? i ^ 1 : i] = q }); // she turns to whoever is behind her, and to walk the other way
       // when she ends up facing the other way, the hand under the finger is her other hand, and its place is seen in the mirror
-      const seen = (q, i) => { const g = look(D, T).ghost; if (!half || g.dir > 0) return [g, q, i]; const X = v => 2 * g.pel.x - v; return [{ ...g, ch: { x: X(g.ch.x), y: g.ch.y } }, { ...q, x: X(q.x) }, i ^ 1] };
+      const seen = (q, i) => { const g = look(D, T).ghost; if (!half || g.dir > 0) return [g, q, i]; const X = v => 2 * g.pel.x - v; D.h.mx = g.pel.x; return [{ ...g, ch: { x: X(g.ch.x), y: g.ch.y } }, { ...q, x: X(q.x) }, i ^ 1] };
       for (let n = 0; n < 2; n++) cmd.limb.forEach((q, i) => { if (!q || (cmd.joint && cmd.joint[i])) return; let g; [g, q, i] = seen(q, i); i < 2 ? reachHand(D, i, q.x, q.y, g, q.z) : reachFoot(D, i - 2, q.x, q.y, g, g0 && !D.h.launch, q.z) });
       if (cmd.joint) cmd.joint.forEach((q, i) => { if (!q) return; const b = cmd.bend && cmd.bend[i], e = cmd.limb[i] && seen(cmd.limb[i], i)[1]; let g; [g, q, i] = seen(q, i); i < 2 ? reachElbow(D, i, q.x, q.y, g, b, e) : reachKnee(D, i - 2, q.x, q.y, g, g0 && !D.h.launch, b, e) });
       if (tn && !half) turnBy(D, tn); portDeBras(D, cmd); let vT = 0; if (g0 && cmd.hip) for (let i = 0; i < 2 && !vT; i++) { const W = (D.h.will[i] && D.h.will[i].k === 'plant' && D.h.will[i]) || (!D.h.will[i] && D.h.grip[i] && D.h.grip[i].k === 'desk' && D.h.grip[i]), o = W && S.obs[W.i]; if (o && Math.sign(cmd.hip.x) === Math.sign(o.x - D.h.x) && Math.abs(o.x - D.h.x) < 1.6 && (cmd.hip.y > .12 || (D.h.x + cmd.hip.x - o.x) * Math.sign(o.x - D.h.x) > -.1)) vT = vaultFrom(D, i) } { // a big move takes longer than a small one
         let far = 0; if (g0 && !D.h.aim.some(Boolean) && !D.h.guard) for (const i of [HN, HF, SN, SF]) if (i > 5 || D.h.feet[i / 3].m === 'free') far = Math.max(far, Math.abs(D.h.t[i] - D.h.a[i])); D.h.pace = clamp(.40 + far * (S.world ? .20 : .30), D.h.will.some(q => q && q.k === 'throw') ? .64 : T0, S.world ? .85 : 1.15);
-        T = vT ? Math.round(vT / DT) * DT : travel(D, base, Math.round(Math.max(D.h.pace, D.h.pir ? D.h.pir.T : 0) / DT) * DT); D.T = T }
+        T = vT ? Math.round(vT / DT) * DT : travel(D, base, Math.round(Math.max(D.h.pace, D.h.pir ? D.h.pir.T : 0) / DT) * DT); T = arrives(D, T); D.T = T }
       P = look(D, T); if (cmd.hip || !g0) break;
-      let ex = 0, ey = 0; cmd.limb.forEach((q, i) => { if (!q || (cmd.joint && cmd.joint[i])) return; const e = P.ghost[['hN', 'hF', 'tN', 'tF'][i]], dx = q.x - e.x, dy = q.y - e.y; if (Math.hypot(dx, dy) > Math.hypot(ex, ey)) { ex = dx; ey = dy } });
+      let ex = 0, ey = 0; cmd.limb.forEach((q, i) => { if (!q || (cmd.joint && cmd.joint[i])) return; const O = P.ghost.ch; if (i < 2 && !foeNear(base, q.x, q.y) && Math.hypot(q.x - O.x, q.y - O.y) < UA + FA + .02) return; /* within reach it is the arm's own business */ const e = P.ghost[['hN', 'hF', 'tN', 'tF'][i]], dx = q.x - e.x, dy = q.y - e.y; if (Math.hypot(dx, dy) > Math.hypot(ex, ey)) { ex = dx; ey = dy } });
       if (Math.hypot(ex, ey) < .06) break; const was = hip || { x: 0, y: 0 };
-      hip = { x: clamp(was.x + ex * 1.05, -1.1, 1.3), y: clamp(was.y + ey * .7, -.42, .12) };
+      if (!g0 || cmd.limb[2] || cmd.limb[3] || cmd.limb.some(q => q && foeNear(base, q.x, q.y))) hip = { x: clamp(was.x + ex * 1.05, -1.1, 1.3), y: clamp(was.y + ey * .7, -.42, .12) }; /* at a man she steps in with the blow, and a foot needs her weight moved */ else { const m = .15; hip = { x: clamp(was.x + ex * .5, -m, m), y: clamp(was.y + ey * .35, -m, .05) } }
     }
-    P.T = T; return { D, P };
+    P.T = T; P.rest = D.rest || 0; return { D, P };
   }
 
   // ---- a tap on something: the simplest move that gets it, as the same orders a thumb would give. She finds her own way there; dragging is for doing it better ----
@@ -428,12 +434,13 @@ const Sim = (() => {
     else {
       const P = pts(h), ks = ['hN', 'hF', 'tN', 'tF'], ok = (m.by || ks).slice().sort((a, b) => (Math.hypot(P[a].x - m.x, P[a].y - m.y) + (a[0] === 't' ? .7 : 0)) - (Math.hypot(P[b].x - m.x, P[b].y - m.y) + (b[0] === 't' ? .7 : 0))).slice(0, 3);
       for (const k of ok) { const j = ks.indexOf(k); add({ limb: lim(j, m.x, m.y) }); add({ limb: lim(j, m.x, m.y), hip: { x: dx - s * (j > 1 ? .7 : .42), y: 0 } }) }
+      for (const k of ok) for (const x of [-.3, .3, 0, -.55, .55]) add({ limb: lim(ks.indexOf(k), m.x, m.y), hip: { x: x || .05, y: x ? 0 : m.y < .7 ? -.25 : .08 } }); // a small step first, or up on her toes, or down to it: her hand no longer drags her there
       if (m.who >= 0 && !S.world) { const w = S.who[m.who], k = Math.sign(m.x - w.x) || 1; if ((h.x - w.x) * k < 0) for (const g of [.42, .62]) add({ hip: { x: m.x + k * g - h.x, y: 0 } }); add({ hip: { x: m.x + k * .42 - h.x, y: 0 }, limb: lim(0, m.x, m.y) }) } // she holds her hand out the other way: walk round to her face
       if (m.y > 1.9 || S.fl === 'always') for (const k of ok.slice(0, 2)) for (const f of [.75, 1.05]) for (const y of [.3, .55, .8]) add({ limb: lim(ks.indexOf(k), m.x, m.y), hip: { x: clamp(dx * f, -1.3, 1.3), y } });
     }
     const gun = S.who.find(w => w.shoot && w.hitT < 0 && !away(S, w) && w.g <= S.g); if (gun || S.bul.length) { // under it, over it, or something heavy straight back at him
       const g = gun ? gun.x - h.x : dx, k = Math.sign(g) || 1, w = h.grip.findIndex(q => q && q.k === 'thing'); if (foe && w >= 0) L.unshift({ ...base(), limb: lim(w, h.x + k * .55, 1.55), use: w ? [, 'throw'] : ['throw'] });
-      for (const x of [Math.min(Math.abs(g) - .7, 1.3), .7, 0, -.4]) add({ hip: { x: x * k, y: -.46 } }); for (const x of [1.2, .8]) for (const y of [.5, .85]) add({ hip: { x: x * k, y } }) }
+      for (const x of [Math.min(Math.abs(g) - .7, 1.3), .7, 0, -.4]) add({ hip: { x: x * k, y: -.46 } }); if (h.ground && k !== h.dir) add({ turn: .5 }); add({ hip: { x: .45 * k, y: 0 } }); for (const x of [1.2, .8]) for (const y of [.5, .85]) add({ hip: { x: x * k, y } }) }
     const wallD = h.ground && S.world === 1 && !S.bul.length && S.obs.find(o => o.k === 'desk' && m.via !== 'desk' && (o.x - h.x) * s > .1 && (m.x - o.x) * s > (o.w || 0) / 2 + .1 && Math.abs(o.x - h.x) < 5); // a desk in the way: over it first, or up to it
     if (wallD) { const e = Math.abs(wallD.x - h.x), v = s === h.dir && stepCmd(S, 'Vault', 0), W = []; if (e < 1.7) { if (v) W.push(v); W.push({ ...base(), hip: { x: (e * 1.1 + .2) * s, y: .5 } }, { ...base(), hip: { x: 1.05 * s, y: .6 } }, { ...base(), hip: { x: 1.3 * s, y: .75 } }, { ...base(), hip: { x: -.5 * s, y: 0 } }) } else W.push({ ...base(), hip: { x: (e - .9) * s, y: 0 } }); L.push(...W) }
     if (h.ground && Math.abs(dx) > 1.1 && !foe) { add({ hip: { x: dx - s * .8, y: 0 } }); add({ hip: { x: near, y: 0 } }) }
@@ -520,9 +527,10 @@ const Sim = (() => {
       w.hp = 0; m.x = p.x; m.y = p.y; S.zone = 'throw'; S.move = 'Throw'; strike(S, w, m, -Math.sign(w.x - h.x || 1) * 3.4, 4, false); return }
     for (const [k, li, mass] of LB) {
       const A = h.aim[li], st = h.str[li]; if (!h.user[li] || (st && st.t > .015) || (A ? A.k !== k : k[0] === 'e' || k[0] === 'k')) continue; // only the limb she threw, once it is on its way
-      if (li > 1 && ((h.will[li - 2] && h.will[li - 2].k !== 'hit') || (h.grip[li - 2] && h.grip[li - 2].k === 'who'))) continue; const p = P[k], vx = (p.x - B[k].x) / DT, vy = (p.y - B[k].y) / DT, s = Math.hypot(vx, vy); if (s < 1.5 || s > 40) continue;
-      const zone = Math.hypot(p.x - Q.hd.x, p.y - Q.hd.y) < .185 ? 'head' : segD(p, Q.pel, Q.ch) < .175 ? 'body' : Math.min(segD(p, Q.pel, Q.kN), segD(p, Q.kN, Q.aN), segD(p, Q.pel, Q.kF), segD(p, Q.kF, Q.aF)) < .1 ? 'legs' : null;
-      if (!zone || vx * (w.x - h.x) < -1.5 || (A && zone !== A.z && Math.hypot(p.x - A.x, p.y - A.y) > .17)) continue; w.last = S.t;
+      if (li > 1 && ((h.will[li - 2] && h.will[li - 2].k !== 'hit') || (h.grip[li - 2] && h.grip[li - 2].k === 'who'))) continue; let p = P[k]; const vx = (p.x - B[k].x) / DT, vy = (p.y - B[k].y) / DT, s = Math.hypot(vx, vy); if (s < 1.5 || s > 40) continue;
+      const zoneAt = p => Math.hypot(p.x - Q.hd.x, p.y - Q.hd.y) < .185 ? 'head' : segD(p, Q.pel, Q.ch) < .175 ? 'body' : Math.min(segD(p, Q.pel, Q.kN), segD(p, Q.kN, Q.aN), segD(p, Q.pel, Q.kF), segD(p, Q.kF, Q.aF)) < .1 ? 'legs' : null; let zone = zoneAt(p);
+      if (k[0] === 't' && A && A.w === wi && zone !== A.z) { const a = P['a' + k[1]], n = P['k' + k[1]], late = st && st.t < -.09, on = (f, t, u) => ({ x: f.x + (t.x - f.x) * u, y: f.y + (t.y - f.y) * u }); let q = [on(p, a, .5), a, ...(late ? [on(a, n, .3)] : [])]; q = q.find(q => zoneAt(q) === A.z) || (late && !zone && q.find(zoneAt)); if (q) { p = q; zone = zoneAt(q) } } // a kick lands with the whole foot, not with the tip of a toe
+      if (!zone || vx * (w.x - h.x) < -1.5 || (A && zone !== A.z && Math.hypot(p.x - A.x, p.y - A.y) > .17 && !(k[0] === 't' && zone !== 'legs' && st && st.t < -.09))) continue; w.last = S.t;
       let pw = mass * s + Math.max(0, h.vx * Math.sign(w.x - h.x)) * .7; if (h.turn) pw *= 1.45;  if (w.st === 'open' || w.st === 'reel' || w.st === 'fold' || w.st === 'trip' || w.st === 'held') pw *= 1.5; if (zone === 'head') pw *= 1.15;
       const spin = !!h.turn, air = !h.ground, name = li < 2 ? (k[0] === 'k' ? (air ? 'Flying knee' : 'Knee') : spin ? 'Spinning kick' : air ? 'Flying kick' : zone === 'legs' ? 'Sweep' : Math.abs(h.ab[li]) > .4 ? 'Roundhouse' : zone === 'head' ? 'High kick' : 'Front kick') : k[0] === 'e' ? 'Elbow' : spin ? 'Backfist' : Math.abs(w.x - h.x) < .56 && vy > 0 ? 'Uppercut' : li === 2 ? 'Jab' : 'Cross';
       const m = S.marks.find(m => m.who === wi); if (air) pw *= 1.25; if (name === 'High kick') pw += 2.6;
@@ -536,7 +544,7 @@ const Sim = (() => {
   }
   function stepWho(S, w, i, light) {
     const h = S.h, d = h.x - w.x, ad = Math.abs(d); if (light && ad > 3.4) return;
-    let pose = S.world && w.pose !== 'offer' ? WAIT : w.a0 || (w.a0 = POSES[w.pose]), lean = 0, k = 90, sp = 0; const live = S.world === 1 && w.g <= S.g && h.dead < 0;
+    let pose = S.world && w.pose !== 'offer' ? WAIT : w.a0 || (w.a0 = (S.world ? POSES : DANCE)[w.pose]), lean = 0, k = 90, sp = 0; const live = S.world === 1 && w.g <= S.g && h.dead < 0;
     if (!S.world || (S.opt && S.opt.calm)) { w.st = 'idle'; w.vx *= .9; if (S.tok === i) S.tok = -1 }
     else if (live && w.shoot && w.st === 'idle') { w.dir = d > 0 ? 1 : -1 }
     else if (live || w.st !== 'idle') {
@@ -561,7 +569,7 @@ const Sim = (() => {
       } else { pose = FIGHT[w.st] || FIGHT.reel; lean = LEAN[w.st] || 0; k = 210; if (w.stT <= 0) { w.st = 'idle'; w.stT = 0 } }
       if (w.st === 'idle' || w.st === 'wind' || w.st === 'hit') w.vx += (want - w.vx) * 7 * DT; else w.vx *= 1 - 3.2 * DT;
       for (const o of S.who) if (o !== w && o.hitT < 0 && !away(S, o) && Math.abs(o.x - w.x) < 1.05 && S.tok !== i) w.vx += Math.sign(w.x - o.x || 1) * (6 + 10 * (1.05 - Math.abs(o.x - w.x))) * DT;
-      if (ad < .40 && h.ground) { w.vx += -Math.sign(d || 1) * 9 * DT; w.x -= Math.sign(d || 1) * (.40 - ad) * 9 * DT } sp = clamp(Math.abs(w.vx) / 1.3, 0, 1);
+      if (ad < .40 && h.ground && !(h.by > S.t)) { w.vx += -Math.sign(d || 1) * 9 * DT; w.x -= Math.sign(d || 1) * (.40 - ad) * 9 * DT } sp = clamp(Math.abs(w.vx) / 1.3, 0, 1);
     }
     w.x += w.vx * DT; w.ph += w.vx * w.dir * DT * 4.4; const s = Math.sin(w.ph), c = Math.cos(w.ph), walk = (w.st === 'idle' || w.st === 'wind') && S.world ? sp : 0;
     w.tw = (w.tw || 0) + ((w.st === 'hit' && w.kind !== 'boot' ? .6 : w.st === 'wind' ? -.45 : 0) - (w.tw || 0)) * (w.st === 'hit' ? 22 : 9) * DT;
@@ -622,7 +630,7 @@ const Sim = (() => {
   const mrag = r => { if (!r) return; for (const q of r.p) { q.x = -q.x; q.ox = -q.ox } r.dir = -(r.dir || 1); if (r.box && !r.box.m) r.box = r.box.map(b => ({ ...b, x: -b.x, s: -b.s })) };
   function mirror(S) {
     const h = S.h; S.mir = -S.mir; h.dir = -h.dir; h.x = -h.x; h.vx = -h.vx; h.tx = -h.tx; h.hx = -h.hx; h.go = -(h.go || 0); h.ax = -(h.ax || 0); if (h.launch) h.launch.vx = -h.launch.vx; if (h.way) h.way.x1 = -h.way.x1; if (h.gait) { const g = h.gait; g.x0 = -g.x0; g.x1 = -g.x1; g.v0 = -g.v0; g.v1 = -g.v1; if (g.stop != null) g.stop = -g.stop } mrag(h.rag);
-    for (const f of h.feet) { f.x = -f.x; f.fx = -f.fx; f.to = -f.to; f.x0 = -f.x0 } h.aim = h.aim.map(q => q && { ...q, x: -q.x });
+    for (const f of h.feet) { f.x = -f.x; f.fx = -f.fx; f.to = -f.to; f.x0 = -f.x0 } h.aim = h.aim.map(q => q && { ...q, x: -q.x, ox: -(q.ox || 0) });
     for (const m of S.marks) m.x = -m.x; for (const o of S.obs) o.x = -o.x; for (const b of S.bul) { b.x = -b.x; b.vx = -b.vx } for (const q of S.things) { q.x = -q.x; q.vx = -q.vx } for (const q of h.grip) if (q && q.x != null) q.x = -q.x; for (const q of h.will) if (q && q.x != null) q.x = -q.x; if (h.vault) { const v = h.vault; v.x0 = -v.x0; v.x1 = -v.x1; v.hx = -v.hx; v.s = -v.s }
     for (const w of S.who) { w.x = -w.x; w.vx = -w.vx; w.dir = -w.dir; mrag(w.rag) }
     if (S.pal) { const p = S.pal; p.x = -p.x; p.vx = -p.vx; p.dir = -p.dir; if (p.home != null) p.home = -p.home }
@@ -633,8 +641,8 @@ const Sim = (() => {
   function aboutFace(h) {
     h.about = 0; h.dir = -h.dir; h.yaw = 0; h.pt = [null, null]; const X = q => 2 * h.x - q, sw = (a, i, j) => { const q = a[i]; a[i] = a[j]; a[j] = q };
     for (const a of [h.a, h.v, h.t, h.e, h.ev]) { sw(a, 0, 3); sw(a, 1, 4); sw(a, 2, 5); sw(a, 6, 8); sw(a, 7, 9) }
-    for (const a of [h.user, h.str, h.strain, h.ab, h.abt, h.aim]) { sw(a, 0, 1); sw(a, 2, 3) } h.aim = h.aim.map(q => q && { ...q, x: X(q.x), k: q.k[0] + (q.k[1] === 'N' ? 'F' : 'N') });
-    sw(h.grip, 0, 1); sw(h.will, 0, 1); for (const q of h.grip) if (q && q.k === 'thing') q.sw = 1; if (h.vault) h.vault.li ^= 1; sw(h.feet, 0, 1); for (const f of h.feet) { f.x = X(f.x); f.fx = X(f.fx); f.to = X(f.to); f.x0 = X(f.x0) } h.tw = -h.tw; h.twt = -h.twt; h.twv = -h.twv;
+    for (const a of [h.user, h.str, h.strain, h.ab, h.abt, h.aim]) { sw(a, 0, 1); sw(a, 2, 3) } h.aim = h.aim.map(q => q && { ...q, x: q.w >= 0 && h.mx != null ? 2 * h.mx - q.x : X(q.x), k: q.k[0] + (q.k[1] === 'N' ? 'F' : 'N') });
+    sw(h.grip, 0, 1); sw(h.will, 0, 1); for (const q of h.grip) if (q && q.k === 'thing') q.sw = 1; if (h.vault) h.vault.li ^= 1; if (h.way && h.way.up >= 0) h.way.up ^= 1; if (h.gait && h.gait.up >= 0) h.gait.up ^= 1; sw(h.feet, 0, 1); for (const f of h.feet) { f.x = X(f.x); f.fx = X(f.fx); f.to = X(f.to); f.x0 = X(f.x0) } h.tw = -h.tw; h.twt = -h.twt; h.twv = -h.twv;
   }
   function step(S, light) {
     if (S.h.dir < 0 && S.h.dead < 0) { mirror(S); stepR(S, light); mirror(S); S.ev.forEach(mev) } else stepR(S, light);
@@ -643,12 +651,26 @@ const Sim = (() => {
     if (S.acts && S.g < S.groups && S.acts[S.g] !== S.world && S.h.dead < 0) { S.world = S.acts[S.g]; S.tok = -1; S.ev.push(['cross', S.h.x, S.h.y, S.world]) } // the whole of her goes over, and she stays until that part is done
   }
 
+  // he moves while she winds up. She keeps her eyes on him: the blow goes to the same place on his body, wherever he has got to
+  function follow(S) {
+    const h = S.h; if (!h.ground || h.launch || h.turn) return; let P = null;
+    const W0 = h.gait || h.way, A0 = W0 && h.aim.find(A => A && A.w >= 0 && S.who[A.w].hitT < 0); // she stops where the blow will reach him, not where it would have reached him
+    if (A0) { const w = S.who[A0.w]; if (A0.gap == null) { A0.gap = W0.x1 - w.x; if (A0.k[0] === 't' && Math.abs(A0.gap) < 0.96) A0.gap = Math.sign(A0.gap || -1) * 0.96 } const to = clamp(w.x + A0.gap, W0.x1 - .03, W0.x1 + .03); if (h.gait) h.gait.x1 = to; if (h.way) h.way.x1 = to; h.tx = to }
+    for (let i = 0; i < 4; i++) { const A = h.aim[i], st = h.str[i], w = A && A.w >= 0 && S.who[A.w]; if (!w || !st || st.t < -.34 || w.hitT >= 0 || (i > 1 && h.will[i - 2] && h.will[i - 2].k !== 'hit')) continue;
+      A.x = w.x + A.ox; if (i > 1 || A.z === 'head' || st.t > .05 || A.k[0] === 'e' || A.k[0] === 'k' || (i < 2 && h.feet[i].m !== 'free')) continue;
+      P = P || pts(h); const o = i < 2 ? i * 3 : 6 + (i - 2) * 2, B = i < 2 ? P.pel : P.ch, co = Math.max(.5, Math.cos(h.abt[i] || 0)), dx = (A.x - B.x) / co, dy = (A.y - B.y) / co;
+      if (i < 2) { const [q, k] = ik(dx, dy, TH, SH + FT * .93, 1); h.t[o] = hipTo(h, i, q); h.t[o + 1] = clamp(k, 0, LIM.knee * D) } else { const [q, e] = ik(dx, dy, UA, FA, -1); h.t[o] = shoulder(h, i - 2, q + P.R); h.t[o + 1] = clamp(e, 0, LIM.elbow * D) } }
+  }
+  // a move is not over while the blow she threw is still in the air
+  function arrives(D, T) {
+    if (!D.h.aim.some(q => q && q.w >= 0)) return T; const q = clone(D, true); for (let t = DT; t < T + .62; t += DT) { step(q, true); if (q.h.dead >= 0 || q.ev.some(e => e[0] === 'struck')) return T; if (q.ev.some(e => e[0] === 'hit' || e[0] === 'crack' || e[0] === 'guarded')) return t > T - .24 ? Math.round((t + .26) / DT) * DT : T } return T
+  }
   const LIMB_OF = { tN: 0, tF: 1, hN: 2, hF: 3 };
   function stepR(S, light) {
     const h = S.h; S.ev = []; S.t += DT;
     const before = h.dead < 0 ? pts(h) : null; if (h.dead < 0 && (h.ground || !h.pose0 || h.about0 !== h.dir)) h.pose0 = { a: h.a.slice(), lean: h.lean, ab: h.ab.slice() }; h.about0 = h.dir;
     if (h.dead < 0) {
-      const air = !h.ground, over_ = h.vault ? stepVault(S) : false;
+      follow(S);      const air = !h.ground, over_ = h.vault ? stepVault(S) : false;
       if (S.world && h.ground && !h.launch && !h.guard && !h.turn && !(S.pal && S.pal.held)) { // walking or running, her arms swing against her legs; they are never left hanging in the air
         const go = Math.min(1, Math.abs(h.vx) / 1.6), sw = clamp(h.a[HN] - h.a[HF], -1.1, 1.1) * .42 * go; if (!h.user[2]) { h.t[SN] = .14 - sw; h.t[EN] = .62 + go * .75 } if (!h.user[3]) { h.t[SF] = -.06 + sw; h.t[EF] = .55 + go * .75 } }
       for (let i = 0; i < 11; i++) {
@@ -667,7 +689,7 @@ let to = h.e[i], ks = KS[i], kd = KD[i];
         h.v[i] = clamp(h.v[i] + (clamp((to - h.a[i]) * ks, -PW[i], PW[i]) - h.v[i] * kd + clamp(pull, -26, 26)) * DT, -SP[i], SP[i]); h.a[i] += h.v[i] * DT;
       }
       // a raised leg is paid for by the spine
-      h.str.forEach((s, i) => { if (s && ((!h.gait && !h.way) || (i > 1 && h.will[i - 2] && h.will[i - 2].k === 'throw'))) s.t -= DT });
+      h.str.forEach((s, i) => { if (s && !(h.half && h.turn && h.aim[i]) && ((!h.gait && !h.way) || (i > 1 && h.will[i - 2] && h.will[i - 2].k === 'throw'))) s.t -= DT });
       for (let i = 0; i < 4; i++) { const to = i < 2 && h.ground && h.feet[i].m !== 'free' ? 0 : h.abt[i]; h.ab[i] += clamp((to - h.ab[i]) * 9, -7, 7) * DT }
       let bal = 0; if (h.ground) h.feet.forEach((f, i) => { if (f.m === 'free') { const q = h.a[i * 3]; bal += q < -.55 ? (-q - .55) * .24 : q > 1.35 ? -(q - 1.35) * .22 : 0 } });
       if (h.pir && !h.ground) h.pir = null;
@@ -678,9 +700,9 @@ let to = h.e[i], ks = KS[i], kd = KD[i];
           if (!p.up) { p.up = true; h.twt = 0; if (p.legs) { h.t[HF] = 62 * D; h.t[KF] = 122 * D; h.t[PF] = 1.3; h.abt[1] = .75; h.user[1] = 1; h.feet[1] = { m: 'free' }; if (h.feet[0].m === 'pin') h.tx = h.feet[0].x - .07 } if (S.world === 0) h.ty = .985 }
           const u = clamp((p.t - p.w) / p.s, 0, 1), F = v => v < .22 ? v * v / .44 / .71 : v < .64 ? (v - .11) / .71 : 1 - (1 - v) ** 2 / .72 / .71, y = F(u) * p.a; h.spun = (h.spun || 0) + Math.abs(y - (p.y || 0)); h.yaw = wrap(h.yaw + y - (p.y || 0)); p.y = y; h.turn = p.a - y;
           if (u < .80) { set(0, 58, 74, .10); set(1, 62, 72, .10) } else { set(0, 78, 14, .35); set(1, -34, 12, .75) }
-          if (u >= 1) { h.turn = 0; if (h.half) { h.about = 1; h.half = 0; h.yaw = Math.PI * p.d } else h.yaw = 0; h.pir = null; if (p.legs) h.feet.forEach((f, i) => f.m === 'free' && swing(h, i, h.x + (i ? -.22 : .14))); h.ty = S.world ? STAND : .84; h.soak = .22 }
+          if (u >= 1) { h.turn = 0; if (h.half) { h.about = 1; h.half = 0; h.yaw = Math.PI * p.d } else h.yaw = 0; h.pir = null; if (p.legs) h.feet.forEach((f, i) => f.m === 'free' && swing(h, i, h.x + (i ? -.22 : .14))); h.ty = h.low || (S.world ? STAND : .84); h.soak = .22 }
         }
-      } else if (h.turn) { const d = Math.sign(h.turn), w = d * (h.half && Math.abs(h.turn) + (h.spun || 0) < 3.3 ? (h.ground ? 4 : 5.5) + 8 * Math.sin(Math.min(Math.PI, Math.abs(h.turn))) : Math.min(15, 6 + Math.abs(h.turn) * 5)); /* an about-face gathers and settles */ if (Math.abs(h.turn) <= Math.abs(w * DT)) { h.turn = 0; if (h.half) { h.about = 1; h.half = 0; h.yaw = Math.PI * d } else h.yaw = 0; if (h.ground) h.feet.forEach((f, i) => f.m === 'free' && swing(h, i, h.x + (i ? -.06 : .14))) } else { h.turn -= w * DT; h.yaw += w * DT } h.spun = (h.spun || 0) + Math.abs(w * DT) }
+      } else if (h.turn) { const d = Math.sign(h.turn), w = d * (h.half && Math.abs(h.turn) + (h.spun || 0) < 3.3 ? (h.ground ? 4 : 5.5) + 8 * Math.sin(Math.min(Math.PI, Math.abs(h.turn))) : Math.min(15, 6 + Math.abs(h.turn) * 5)); /* an about-face gathers and settles */ if (Math.abs(h.turn) <= Math.abs(w * DT)) { h.turn = 0; if (h.half) { h.about = 1; h.half = 0; h.yaw = Math.PI * d } else h.yaw = 0; if (h.ground) h.feet.forEach((f, i) => f.m === 'free' && !(h.aim[i] && h.str[i]) && swing(h, i, h.x + (i ? -.06 : .14))) } else { h.turn -= w * DT; h.yaw += w * DT } h.spun = (h.spun || 0) + Math.abs(w * DT) }
       h.twv += ((h.twt + (h.gait && !h.guard ? clamp(h.a[HN] - h.a[HF], -1, 1) * (S.world ? .13 : .09) : 0) - h.tw) * 260 - h.twv * 24) * DT; h.tw += h.twv * DT;
       if (h.ground) { // a thrown limb pushes back on the body that threw it, and she leans into every start and stop
         const A = h.pose0, L = churn(fk(0, 1, 0, h.lean, A.a), fk(0, 1, 0, h.lean, h.a), i => i > 7 || (i > 1 && h.feet[i % 2].m === 'free')), d = L - (h.churn || 0); h.churn = L; h.lv -= clamp(d / .11 * .42, -.6, .6);
@@ -704,8 +726,8 @@ let to = h.e[i], ks = KS[i], kd = KD[i];
             h.lt = big ? .06 : 0;
           }
         }
-        if (h.way && !h.turn && !h.launch) { const w = h.way; h.way = null; w.x1 = face(S, h.x, w.x1); setOff(S, w.x1, w.t, w.n, w.up, w.up >= 0 ? 0 : w.foe ? (w.x1 - h.x) / w.t * .4 : null) }
-        if (h.soak > 0) { h.soak -= DT; if (h.soak <= 0 && h.ty < STAND) h.ty = STAND }
+        if (h.way && !h.turn && !h.about && !h.launch) { /* not until she has come right round: a step planned a moment too early is planned for the other foot */ const w = h.way; h.way = null; w.x1 = face(S, h.x, w.x1); setOff(S, w.x1, w.t, w.n, w.up, w.up >= 0 ? 0 : w.foe ? (w.x1 - h.x) / w.t * .4 : null) }
+        if (h.soak > 0) { h.soak -= DT; if (h.soak <= 0 && h.ty < STAND) h.ty = tall(h) }
         if (h.push) rising = true;
         else if (h.gait) { walk(S); h.tip = 0 }
         else {
@@ -715,7 +737,7 @@ let to = h.e[i], ks = KS[i], kd = KD[i];
             if (h.y > .95) { h.hold += DT; if (h.hold > 2.6 && h.ty > STAND) h.ty = STAND } else h.hold = 0;
             if (h.tip > .55) { h.tip = 0; swing(h, fr, com(h) + Math.sign(off) * .12); h.ty = .8; h.tx = h.x + Math.sign(off) * .12; h.lv += Math.sign(off) * 1.6; S.ev.push(['stumble']) }
           } else { h.tip = 0; h.hold = 0 }
-          const lg = h.aim.some(Boolean) ? 1.9 : 1; h.hx += (h.tx - h.hx) * (1 - Math.exp(-(h.aim.some(Boolean) ? 22 : 13) * DT)); h.hy += (h.ty - h.hy) * (1 - Math.exp(-16 * DT)); h.vx += ((h.hx + sh - h.x) * 66 * lg - h.vx * 14.5 * Math.sqrt(lg)) * DT;
+          const lg = h.aim.some(Boolean) ? 1.9 : 1; const tx = h.way && h.turn && !h.way.foe && !h.aim.some(Boolean) ? h.x + clamp(h.tx - h.x, -.05, .05) : h.tx; /* she turns first, on her spot, and then she walks */ h.hx += (tx - h.hx) * (1 - Math.exp(-(h.aim.some(Boolean) ? 22 : 13) * DT)); h.hy += (h.ty - h.hy) * (1 - Math.exp(-16 * DT)); h.vx += ((h.hx + sh - h.x) * 66 * lg - h.vx * 14.5 * Math.sqrt(lg)) * DT;
           h.vy += ((h.hy - h.y) * 78 - h.vy * 14.5) * DT;
           if (h.ty < .7 && h.y < .72 && !h.launch) h.deep = .5;
           else if (!h.launch) h.deep = Math.max(0, h.deep - DT);
@@ -726,9 +748,9 @@ let to = h.e[i], ks = KS[i], kd = KD[i];
           if (f.m === 'free') { h.pt[i] = null; return }
           let x = f.x, y = 0, lift = 0;
           if (f.m === 'swing') {
-            if (!f.gait) { const c = h.x + h.vx * .12; f.to += (clamp(f.to, c - .46, c + .5) - f.to) * (1 - Math.exp(-22 * DT)) } // she steps to where she is going to be, not to where she was when she decided
-            f.t = Math.min(1, f.t + DT / (f.gait ? f.T : clamp(.19 + Math.abs(f.to - f.fx) * .16, .2, h.aim.some(Boolean) ? .24 : .34))); const q = Math.max(0, f.t), s = f.gait ? q * q * q * (10 + q * (6 * q - 15)) : q * q * (3 - 2 * q);
-            const from = f.fx + (h.x - f.x0) * Math.min(1, f.fy / .4); /* a leg in the air travels with her hips; it is not nailed to the spot where it left off */ x = from + (f.to - from) * s; y = f.fy * (1 - s) ** 1.7 + (f.gait ? (S.world ? .13 : .10) * Math.sin(Math.PI * q ** .8) ** 1.3 : Math.sin(Math.PI * q) * .07); lift = f.gait ? (S.world ? .8 : 1.12) * (1 - ease(clamp((q - .18) / .82, 0, 1))) : S.world ? (1 - q) * 1.1 : 1.22 * (1 - q * q * q); /* a dancer's foot is pointed until the toe finds the floor, then rolls down through it */
+            if (!f.gait && !f.close) { const c = h.x + h.vx * .12; f.to += (clamp(f.to, c - .46, c + .5) - f.to) * (1 - Math.exp(-22 * DT)) } // she steps to where she is going to be, not to where she was when she decided
+            f.t = Math.min(1, f.t + DT / (f.gait ? f.T : clamp(.19 + Math.abs(f.to - f.fx) * .16, .2, h.aim.some(Boolean) ? .24 : .34) + (f.close ? .08 : 0))); const q = Math.max(0, f.t), s = f.gait ? q * q * q * (10 + q * (6 * q - 15)) : q * q * (3 - 2 * q);
+            const from = f.fx + (h.x - f.x0) * Math.min(1, f.fy / .4); /* a leg in the air travels with her hips; it is not nailed to the spot where it left off */ x = from + (f.to - from) * s; y = f.fy * (1 - s) ** 1.7 + (f.gait ? (S.world ? .13 * Math.sin(Math.PI * q ** .8) ** 1.3 : .050 * Math.sin(Math.PI * q ** .75) ** 1.2) : Math.sin(Math.PI * q) * (f.close ? .015 : .07)); lift = f.gait ? (S.world ? .8 : 1.12) * (1 - ease(clamp((q - .18) / .82, 0, 1))) : S.world ? (1 - q) * 1.1 : 1.22 * (1 - q * q * q); /* a dancer's foot is pointed until the toe finds the floor, then rolls down through it */
             if (f.t >= 1) { h.feet[i] = { m: 'pin', x: f.to }; S.ev.push(['tap']); if (S.sore && !S.world && i === (h.dir > 0 ? 1 : 0)) { h.vy -= .55 * S.sore; h.vx *= 1 - .12 * S.sore; S.ev.push(['ache', h.x, .1, S.sore]) } } // the bad foot: she gives a little every time she stands on it, and only in the life where it hurts
           }
           const o = plantLeg(h, i, x, y, lift); if (f.m === 'pin') over = Math.max(over, o);
@@ -816,10 +838,10 @@ for (const m of S.marks) {
           if (o !== w && o.hitT < 0 && !away(S, o) && Math.abs(o.x - c.x) < .42 && c.y < 1.9) { const m = S.marks.find(m => m.who === i); if (m) strike(S, o, m, (c.x - c.ox) / DT, (c.y - c.oy) / DT, true) }
         });
       }
-      if (w.hitT < 0 && w.shoot && !(S.opt && S.opt.calm) && !away(S, w) && w.g <= S.g) {
+      if (w.hitT < 0 && w.shoot && !(S.opt && S.opt.calm) && !away(S, w) && w.g <= Math.min(S.g, S.gt == null ? S.g : S.gt)) { // nobody opens fire on her in the middle of a move that was already under way
         if (w.next > 1e8) w.next = S.t + .5;
-        if (!h.ground) w.next = Math.max(w.next, S.t + .45); // never while she's helpless in the air
-        if (S.t >= w.next && h.dead < 0 && Math.abs(h.x - w.x) > 2.1) { // inside his gun he cannot use it: no shot she has no answer to
+        if (!h.ground || h.turn && h.half) w.next = Math.max(w.next, S.t + .45); // never while she's helpless in the air, or with her back to him, turning round
+        const lands = S.t + (Math.abs(h.x - w.x) - .62) / 4.4, end = (S.t0 || 0) + (S.T || 0); if (S.t >= w.next && h.dead < 0 && Math.abs(h.x - w.x) > 2.1 && (!S.T || S.t > end || lands < end - .05 || lands > end + .48)) { // and a shot either lands inside the move she can see coming, or leaves her time to answer it. Inside his gun he cannot use it: no shot she has no answer to
           w.next = S.t + 1.5; w.dir = h.x > w.x ? 1 : -1;
           S.bul.push({ x: w.x + w.dir * .62, y: 1.36, vx: w.dir * 4.4 }); S.ev.push(['fire', w.x]);
         }
@@ -862,7 +884,7 @@ for (const m of S.marks) {
       else if (k === 'thing') { things.push({ x, y: y || .07, k: o || 'bag', w: acts[g], g }) } else if (k === 'take') { marks.push({ x, y, g, who: -1, thing: things.length, by: [] }); things.push({ x, y, k: o || 'bag', w: acts[g], g }) }
       else if (k === 'light') marks.push({ x, y, g, who: -1, ...(o || {}) }); else if (k === 'hips') marks.push({ x, y, g, who: -1, by: ['pel'] });
       else if (k === 'turn') marks.push({ x, y: 1.2, g, who: -1, turn: y }); else if (k === 'hand') { if (pal == null) pal = x; pals.push({ x, g, stay: y || q.stay }); const P = fk(x, STAND, 0, 0, makePal(x).a, -1); marks.push({ x: P.hN.x, y: P.hN.y, g, who: -2 }) }
-      else { who.push({ x, dir: -1, pose: y, shoot: o === 1, tough: o && o.tough, g }); const P = fk(x, STAND, 0, 0, POSES[y], -1), q = acts[g] ? P.hd : palm(P, -1); marks.push({ x: q.x, y: q.y, g, who: who.length - 1 }) }
+      else { who.push({ x, dir: -1, pose: y, shoot: o === 1, tough: o && o.tough, g }); const P = fk(x, STAND, 0, 0, (acts[g] ? POSES : DANCE)[y], -1), q = acts[g] ? P.hd : palm(P, -1); marks.push({ x: q.x, y: q.y, g, who: who.length - 1 }) }
     }) });
     const part = []; acts.forEach((w, g) => part[g] = g ? part[g - 1] + (acts[g] !== acts[g - 1]) : 0); if (part[part.length - 1]) { marks.forEach(m => m.part = part[m.g]); who.forEach(w => { w.life = acts[w.g]; w.part = part[w.g] }) } // nothing in the next part can be touched before she gets there
     return { marks, who, obs, things, groups: q.stage.length, pal, pals, acts, part, stay: pals.length ? pals[0].stay : stay, world: acts[0], flip: q.flip, mood: q.mood, sore: q.sore, strict: q.bare };
@@ -913,6 +935,6 @@ for (const m of S.marks) {
     }
     return { n, marks, who, groups: g, pal };
   }
-  return { reach, reaching, STEPS, stepCmd, named, offer, SEG, body, roomStage, spotFor, MOODS, WIDE, clear, EASY, WAIT, room, rival, order, whoPts, freshWho, LIM, UA, FA, TH, SH, FT, palPts, DT, KEYS, POSES, REST, STAND, fk, pts, ragPts, make, clone, step, pace, perform, look, slice, finale, beginTurn, reachHand, reachFoot, moveHips, moveHead, take, stage, clamp, wrap };
+  return { reach, reaching, STEPS, stepCmd, named, offer, SEG, body, roomStage, spotFor, MOODS, WIDE, clear, EASY, WAIT, room, rival, order, whoPts, freshWho, LIM, UA, FA, TH, SH, FT, palPts, DT, KEYS, POSES, REST, STAND, fk, pts, ragPts, beat, make, clone, step, pace, perform, look, slice, finale, beginTurn, reachHand, reachFoot, moveHips, moveHead, take, stage, clamp, wrap };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
