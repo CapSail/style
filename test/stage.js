@@ -30,7 +30,9 @@ const Stage = (() => {
     float seam(float d,float w){float f=fwidth(d)+1e-5;return (1.-smoothstep(w,w+f*1.4,d))*min(1.,w*2.6/f);}
     float hsh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}`;
   // real shadows: depth seen from the light, read back softly
-  const SHADE = `uniform sampler2D uSh;uniform mat4 uSM;uniform vec2 uShK;
+  // what makes a body round: it deepens and warms as it turns away from the eye, and has a side the lamp does not reach. k: how much (all of it on limbs and cloth, a little on a face)
+  const SHADE = `vec3 solid(vec3 c,float nv,float ndl,float up,float k,float skin){float e=1.-nv,t=smoothstep(.16,.95,e);c*=mix(vec3(1.),mix(vec3(.50,.40,.46),vec3(.60,.40,.36),skin),t*k*.92);return c*mix(1.,.60+.56*smoothstep(-.55,.80,ndl)+.06*up,k);}
+    uniform sampler2D uSh;uniform mat4 uSM;uniform vec2 uShK;
     float dep(vec2 p){vec4 c=texture2D(uSh,p);return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
     float shade(vec3 P,vec3 N,float r,float bias){if(uShK.x<.5||P.y<-.003)return 1.;vec3 s=(uSM*vec4(P+N*bias,1.)).xyz*.5+.5;vec2 e=abs(s.xy-.5);if(max(e.x,e.y)>.49)return 1.;
       float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283,o=0.,z=s.z-.0006;vec2 k=vec2(cos(a),sin(a))*r*uShK.y;vec2 j=vec2(-k.y,k.x);
@@ -131,7 +133,7 @@ precision highp float;varying vec3 vP,vN,vR,vRN;varying vec4 vC;varying float vA
     a*=a;float ndl=dot(N,uKey),ao=.35+.65*vA;
     float shw=shade(vP,N,hair>0.?.022:.011,hair>0.?.030:.013);if(skin>.5&&uShK.x>.5&&shw>.01&&shw<.99||skin>.5&&uShK.x>.5&&ndl>0.)shw=mix(shw,shade(vP,N,.026,.016),.55);if(m==1.)shw=mix(shw,max(shw,.85),.75*smoothstep(1.625,1.605,vR.y)*smoothstep(1.515,1.53,vR.y)*smoothstep(.040,.054,abs(vR.x))*smoothstep(.0,.02,vR.z));
       vec3 shc=mix(vec3(shw),vec3(smoothstep(0.,.72,shw),smoothstep(.04,.9,shw),smoothstep(.08,1.,shw)),skin);vec3 dc=vec3(smoothstep(-.18,1.,ndl));vec3 ds=vec3(smoothstep(-.60,.96,ndl),smoothstep(-.38,.98,ndl),smoothstep(-.28,1.,ndl));vec3 d=mix(dc,ds,skin)*shc;
-    vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*mix(vec3(ao),vec3(pow(ao,.6),ao,ao),skin);vec3 col=a*(uKeyC*d*(.55+.45*ao)+amb);
+    vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*mix(vec3(ao),vec3(pow(ao,.6),ao,ao),skin);vec3 col=solid(a*(uKeyC*d*(.55+.45*ao)+amb),nv,ndl,N.y,(1.-hair)*(1.-wet)*(q.y>1.5?.22:.9),skin);
     vec3 Hh=normalize(uKey+E);float sp=max(dot(N,Hh),0.)*(.25+.75*shw)*mix(1.,smoothstep(.0,.45,nv)*.25+.75,skin);col+=skin*(uKeyC*(.045*pow(sp,8.)+.11*pow(sp,38.)+lip*.16*pow(sp,30.)))*ao;col+=sheen*uKeyC*(a*.9+.06)*pow(sp,gl)*.8;col+=wet*uKeyC*pow(sp,90.)*.8;
     if(hair>0.){float lk=step(163.,m),ph=atan(vR.x,vR.y-1.60)+vR.z*.25;vec3 T=normalize(mix(cross(N,cross(vec3(0,1,0),N))+vec3(.0001),vT,lk));
       float c1=mix(ph*60.,vU.x*13.+vU.y*97.,lk),c2=mix(ph*150.,vU.x*34.+vU.y*211.,lk),st=((nz(c1)-.5)*fin(c1)+(nz(c2)-.5)*.8*fin(c2))/.9,id=mix(0.,(hs(floor(vU.y*997.))-.5)*fin(vU.y*997.),lk);
@@ -191,7 +193,7 @@ precision highp float;varying vec3 vP,vN,vR,vRN;varying vec4 vC;varying float vA
       vec3 shc=mix(vec3(shw),vec3(smoothstep(0.,.70,shw),smoothstep(.04,.9,shw),smoothstep(.08,1.,shw)),skin);
       vec3 d=mix(vec3(smoothstep(-.18,1.,ndl)),vec3(smoothstep(-.62,.95,ndl),smoothstep(-.40,.98,ndl),smoothstep(-.30,1.,ndl)),skin)*shc;
       float ao=1.-.42*bump(vR.y,1.485,.035)*step(1.42,vR.y)*(m==1.?1.:0.)*smoothstep(.09,.05,abs(vR.x))*smoothstep(.02,-.6,vRN.y);
-      vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*mix(vec3(ao),vec3(pow(ao,.6),ao,ao),skin);vec3 col=a*(uKeyC*d+amb);vec3 H=normalize(uKey+E);float sp=max(dot(N,H),0.)*(.25+.75*shw);
+      vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*mix(vec3(ao),vec3(pow(ao,.6),ao,ao),skin);vec3 col=solid(a*(uKeyC*d+amb),nv,ndl,N.y,(1.-hair)*(1.-wet)*(m==1.?mix(.85,.22,smoothstep(1.44,1.52,vR.y)):m==3.||m==4.||m==6.||m==10.?0.:1.),skin);vec3 H=normalize(uKey+E);float sp=max(dot(N,H),0.)*(.25+.75*shw);
       float lip=m==1.?smoothstep(.10,.22,h.r-h.g)*smoothstep(.030,.024,abs(vR.x))*bump(vR.y,1.553,.014):0.;
       col+=skin*uKeyC*(.040*pow(sp,9.)+.085*pow(sp,42.)+lip*.16*pow(sp,30.))*ao;col+=cloth*uKeyC*(a*.9+.05)*pow(sp,14.)*.34;col+=wet*uKeyC*(pow(sp,120.)*1.1+pow(max(dot(reflect(-E,N),normalize(vec3(-.35,.6,.7))),0.),160.)*.8);
       if(hair>0.){vec3 T=normalize(vT+vec3(1e-4)+N*(h.b-.5)*.25);float t1=dot(T,H),s=sqrt(max(0.,1.-t1*t1)),tl=sqrt(max(0.,1.-pow(dot(T,uKey),2.))),lit=(.30+.70*smoothstep(-.4,.6,ndl))*(.45+.55*shw);col=a*(uKeyC*(.45*smoothstep(-.4,1.,ndl)*shw+.55*tl*lit)+amb*(1.05+.25*N.y))+uKeyC*(vec3(1.,.9,.7)*pow(s,90.)*.16+a*pow(s,18.)*.38)*lit;}
@@ -214,7 +216,7 @@ precision highp float;varying vec3 vP,vN,vR,vRN;varying vec4 vC;varying float vA
       a*=a;a*=1.+.10*skin;float nv=max(dot(N,E),0.),ndl=dot(N,uKey),shw=shade(vP,N,hair>0.?.026:.014,hair>0.?.030:.014);if(m==1.&&uShK.x>.5)shw=mix(shw,shade(vP,N,.030,.017),.5);
       vec3 shc=mix(vec3(shw),vec3(smoothstep(0.,.70,shw),smoothstep(.04,.9,shw),smoothstep(.08,1.,shw)),skin),d=mix(vec3(smoothstep(-.18,1.,ndl)),vec3(smoothstep(-.52,.97,ndl),smoothstep(-.36,.99,ndl),smoothstep(-.28,1.,ndl)),skin)*shc;
       float ao=m==1.?(1.-.55*smoothstep(1.525,1.478,y))*(1.-.30*exp(-pow((X-.031)/.016,2.)-pow((y-1.631)/.008,2.))*smoothstep(.05,.07,vR.z)):m==3.?.80:1.;
-      vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*mix(vec3(ao),vec3(pow(ao,.7),ao,ao),skin);vec3 col=a*(uKeyC*d*mix(1.,ao,.6)+amb);vec3 H=normalize(uKey+E);float sp=max(dot(N,H),0.)*(.25+.75*shw);
+      vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*mix(vec3(ao),vec3(pow(ao,.7),ao,ao),skin);vec3 col=solid(a*(uKeyC*d*mix(1.,ao,.6)+amb),nv,ndl,N.y,(1.-hair)*(m==1.?mix(.85,.22,smoothstep(1.44,1.52,vR.y)):m==3.||m==4.||m==6.||m==10.?0.:.9),skin);vec3 H=normalize(uKey+E);float sp=max(dot(N,H),0.)*(.25+.75*shw);
       col+=skin*(1.-mk)*uKeyC*(.042*pow(sp,9.)+.075*pow(sp,38.))*ao;col+=wet*uKeyC*(pow(sp,120.)*1.0+pow(max(dot(reflect(-E,N),normalize(vec3(-.35,.6,.7))),0.),160.)*.7);
       if(hair>0.){vec3 T=normalize(vT+vec3(1e-4)+N*(h.b-.5)*.25);float t1=dot(T,H),s=sqrt(max(0.,1.-t1*t1)),tl=sqrt(max(0.,1.-pow(dot(T,uKey),2.))),lit=(.30+.70*smoothstep(-.4,.6,ndl))*(.45+.55*shw);col=a*(uKeyC*(.45*smoothstep(-.4,1.,ndl)*shw+.55*tl*lit)+amb*(1.05+.25*N.y))+uKeyC*(vec3(1.,.93,.84)*pow(s,80.)*.075+a*pow(s,18.)*.40)*lit;}
       float rim=pow(1.-nv,mix(4.,5.2,skin))*smoothstep(-.35,.5,N.y)*(1.-.6*hair);col+=uRim*rim*(.40-.20*skin);
