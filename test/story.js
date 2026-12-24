@@ -2,14 +2,7 @@
 // A line is [who, words]. No who means it is inside her head.
 const STORY = [
   (typeof module !== 'undefined' ? require('./chapter1.js') : CHAPTER1),
-  { name: 'Eleven years', world: 0, seed: 2,
-    open: [['', 'Morning class. Left hand on the barre, always the same spot, where the varnish has gone soft from me.'], ['', 'Pli\u00e9. Everyone thinks it is a bend. It is a question you ask your knees, every day, and you have to wait for the answer.'], ['Luca', 'You were somewhere else last night. In the grand jet\u00e9.'], ['Style', 'Was I late?'], ['Luca', 'No. You were happy.']],
-    mid: ['He said it like he\u2019d found a crack in a cup.', 'Teo drove me to every class for six years. He slept in the car with his feet out the window.', 'The night of my audition it snowed.', 'I got out at the stage door. I said, don\u2019t wait, I\u2019ll be hours.', 'He said, dance like you\u2019re stealing it.'],
-    close: [['', 'They took me that night. One place, two hundred girls.'], ['', 'I ran to the payphone to tell him. I let it ring and ring. I was so angry with him for not being home yet.']] },
-  { name: 'Quiet shoes', world: 1, seed: 3,
-    open: [['Teo', 'You\u2019re counting out loud again.'], ['Style', 'I\u2019m not.'], ['Teo', 'Five, six, seven, eight. Every job. Bird thinks it\u2019s a prayer.'], ['', 'He is thirty-four here. He has a gray hair he is very proud of. He eats sunflower seeds and puts the shells in my pocket.'], ['', 'In this life it snowed, and I looked at the road, and I said: forget the audition. Take me home.']],
-    mid: ['Weight on the outside of the foot. Let the floor take you in slowly. No one taught me that.', 'A guard has a walk like anybody has a walk. This one has a bad left hip. He turns right to spare it.', 'You don\u2019t beat a room. You find out what it was already going to do.', 'Teo\u2019s laughing. God. He laughs through his nose.', 'I never want to learn how this ends.'],
-    close: [['Teo', 'Where did you learn to land like that?'], ['Style', 'Land like what?'], ['Teo', 'Like you\u2019re putting down something that belongs to somebody else.']] },
+  (typeof module !== 'undefined' ? require('./chapter2.js') : CHAPTER2),
   { name: 'Glue and floss', world: 0, seed: 4,
     open: [['', 'New shoes. Bend the shank until it gives, three-quarters, not all the way. Slam the box in a door. Glue the tip. Sew with dental floss because thread is for people who sit down.'], ['', 'Forty dollars of satin and burlap. It will be dead by the second act.'], ['Ilse', 'You\u2019ve gone through nine pairs this week.'], ['Style', 'I\u2019m rehearsing.'], ['Ilse', 'You\u2019re rehearsing one step.']],
     mid: ['It\u2019s only the leaps. Turns don\u2019t do it. Balances don\u2019t do it.', 'I\u2019ve counted. Four fifths of a second in the air. That\u2019s how long he\u2019s alive.', 'Higher, then. Nobody ever stopped a dancer for jumping higher.', 'He had a sandwich. He was telling a story. I missed the end of it.', 'Again.', 'Again.'],

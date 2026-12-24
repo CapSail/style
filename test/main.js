@@ -13,7 +13,7 @@
   function begin(i, words = true, k = 0) {
     takeOn = null; $('film').hidden = true;
     chap = i; sc = STORY[i].scenes ? Math.min(k, STORY[i].scenes.length - 1) : 0; free = false; tool = null; const q = SC(); let t; if (q.stage) t = Sim.stage(q); else { t = Sim.take(q.seed); t.world = q.world } setup(t); $('tools').hidden = true;
-    if (words) { talk(q.open, () => { veil = 1; pose() }, true) } else { veil = 1; pose() } store.set('at', i); store.set('sc', sc); if (i === 0) store.set('scmax', Math.max(sc, store.get('scmax', 0)));
+    if (words) { talk(q.open, () => { veil = 1; pose() }, true) } else { veil = 1; pose() } store.set('at', i); store.set('sc', sc); if (i < OPEN) store.set(i ? 'scmax' + i : 'scmax', Math.max(sc, store.get(i ? 'scmax' + i : 'scmax', 0)));
   }
   // the empty room: Cap's floor, any way they like it
   const ROOM0 = { world: 0, items: [['light', 1, 2.1], ['dancer', 2.4, 0], ['dancer', 3.1, 0], ['light', 4.6, 2.5]], opt: {} };
@@ -27,9 +27,10 @@
   }
   function setup(t, keep) {
     clearTimeout(curtain); line = []; phrase = [];
-    S = Sim.make(t); hist = []; if (!keep) film = []; run = rep = back = null; shown = S.world; flipT = 1; wake = 0; erupt = 0; slow = 0; lastTick = -1; if (!keep) { cam.ox = cam.oy = 0; cam.z = 1 } after = null; $('end').hidden = true; if (!keep) { film.push(shot()); cam.x = S.h.x + .5 } theme(); document.body.classList.remove('film');
+    Stage.rooms(t.look || null); S = Sim.make(t); hist = []; if (!keep) film = []; run = rep = back = null; shown = S.world; flipT = 1; wake = 0; erupt = 0; slow = 0; lastTick = -1; if (!keep) { cam.ox = cam.oy = 0; cam.z = 1 } after = null; $('end').hidden = true; if (!keep) { film.push(shot()); cam.x = S.h.x + .5 } theme(); document.body.classList.remove('film');
   }
-  function theme() { document.body.classList.toggle('w1', !!shown) }
+  const pale = w => { const r = Stage.rm(w); return r === 1 || r === 3 }, OPEN = 2; // rooms where the words are dark; and how many chapters are finished
+  function theme() { const r = Stage.rm(shown | 0), L = document.body.classList; L.toggle('w1', pale(shown | 0)); for (const k of [3, 4, 5]) L.toggle('r' + k, r === k) }
 
   // ---- posing: `draft` is the same moment with her new orders in it ----
   function pose() {
@@ -49,6 +50,8 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     bump: ['Not through it. Over, under or around.', 'Solid. All right. There\u2019s always another way out.', 'Wood is not a partner.'],
     stumble: ['My weight went for a walk without me.', 'Too far off the foot. Come back over it.', 'Nobody can hold that. I\u2019ve tried for years.'],
     deep: ['Thighs burning. Good. Hello. Still here.'],
+    loud: ['Too loud. A foot first. Point it at the floor on the way down.', 'That, the whole house heard. Smaller, or softer.', 'Let the toe get there before the rest of me.'],
+    woke: ['He\u2019s awake. That was me. That was my heel.', 'Good morning. Sorry.', 'Snow, I said. That was a piano.'],
     idle: ['I could stay in this second for a while.', 'Take your time. I never got to.', 'The dust is very pretty from inside it.']
   };
   let aside = '', used = {}, streak = 0, idleT = 0;
@@ -104,7 +107,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   const buzz = p => { if (mode === 'run' && navigator.vibrate && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(p) } catch { } };
   function happen(e, w) {
     const f = Sound.fx; switch (e[0]) {
-      case 'hit': joy = 1; if (mode === 'run' && ++streak % 5 === 0) think('flow'); Draw.burst(e[1], e[2], e[3], e[4], w ? 14 : 22, w); if (w) { shake = .7; if (e[8]) { stop = e[8] === 'throw' ? .06 : .11; punch = 1; f.crack(1.2) } } f.hit(w, wake | 0); wake++; slow = w && e[8] ? .42 : .2; buzz(w ? 32 : 12); break;
+      case 'hit': if (e[8] === 'hush') { f.brush(); f.letgo(); buzz(8); joy = .6; Draw.burst(e[1], e[2], 0, 0, 5, false); break } joy = 1; if (mode === 'run' && ++streak % 5 === 0) think('flow'); Draw.burst(e[1], e[2], e[3], e[4], w ? 14 : 22, w); if (w) { shake = .7; if (e[8]) { stop = e[8] === 'throw' ? .06 : .11; punch = 1; f.crack(1.2) } } f.hit(w, wake | 0); wake++; slow = w && e[8] ? .42 : .2; buzz(w ? 32 : 12); break;
       case 'flip': shown = w; flipT = 0; flipD = .6; flipAt = { x: e[1], y: e[2] + .3 }; theme(); f.flip(); Sound.room(w); break;
       case 'cross': shown = w; flipT = 0; flipD = 1.7; flipAt = { x: e[1], y: e[2] + .3 }; theme(); f.flip(); Sound.room(w); joy = 1; slow = Math.max(slow, .9); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, r = .95 + Math.random() * .5; Draw.burst(e[1] + Math.cos(a) * r, e[2] + .3 + Math.sin(a) * r, Math.cos(a) * 3, Math.sin(a) * 3, 3, w, true) } buzz([10, 60, 24]); break; // the long way over: the new room opens out from her while she is still moving
       case 'crack': Draw.burst(e[1], e[2], e[3], e[4], 5, true); f.crack(e[5]); stop = .035 + .07 * Math.min(1, e[5]); slow = Math.min(.2, .06 + e[5] * .14); shake = .3 + e[5] * .5; punch = Math.max(punch, .35 + e[5] * .5); buzz(10 + 22 * e[5]); break;
@@ -116,8 +119,9 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
       case 'done': erupt = 1; joy = 2.5; f.cheer(w); for (let i = 0; i < 7; i++) Draw.burst(V.x + (Math.random() - .5) * 4, 2 + Math.random() * 2, 0, 0, 18); break;
       case 'fall': case 'shot': case 'beaten': f.fall(); if (mode === 'run') { think(e[0] === 'beaten' ? 'struck' : e[0]); streak = 0 } break;
       case 'bump': f.stumble(); shake = .25; if (mode === 'run') think('bump'); break;
+      case 'land': f.land(w, e[2]); break; case 'loud': shake = .22; if (mode === 'run') think('loud'); break; case 'woke': f.wind(); shake = .25; if (mode === 'run') think('woke'); break;
       case 'gate': f.shutter(); break; case 'slide': f.brush(); break;
-      case 'plant': f.brush(); buzz(10); break; case 'grab': f.block(); shake = .15; buzz(20); break; case 'take': f.pick(); buzz(8); break; case 'throw': f.brush(); break; case 'thud': f.stumble(); break; case 'broke': f.struck(); shake = .3; break;
+      case 'plant': f.brush(); buzz(10); break; case 'grab': f.block(); shake = .15; buzz(20); break; case 'take': f.pick(); buzz(8); if (e[3] === 'box') f.box(); break; case 'throw': f.brush(); break; case 'thud': f.stumble(); break; case 'broke': f.struck(); shake = .3; break;
       case 'hold': f.pick(); if (mode === 'run') think('hold'); break;
       default: f[e[0]] && f[e[0]](w)
     }
@@ -183,10 +187,10 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   }
   $('tale').onclick = () => { Sound.start(); nextLine() };
   $('again').onclick = () => watch();
-  $('next').onclick = () => { if (takeOn) { leaveTake(); return } $('end').hidden = true; talk(SC().close, () => { if (STORY[chap].scenes && sc < STORY[chap].scenes.length - 1) { begin(chap, true, sc + 1); return } const n = chap + 1; if (n === 1 && seen < 1) { seen = 1; store.set('open', 1); $('sheet').hidden = false; sheet(); return } if (n < STORY.length) { seen = Math.max(seen, n); store.set('open', seen); begin(n) } else { seen = STORY.length; store.set('open', seen); sheet() } }, true) };
+  $('next').onclick = () => { if (takeOn) { leaveTake(); return } $('end').hidden = true; talk(SC().close, () => { if (STORY[chap].scenes && sc < STORY[chap].scenes.length - 1) { begin(chap, true, sc + 1); return } const n = chap + 1; if (n >= OPEN) { seen = Math.max(seen, OPEN - 1); store.set('open', seen); sheet(); return } if (n < STORY.length) { seen = Math.max(seen, n); store.set('open', seen); begin(n) } else { seen = STORY.length; store.set('open', seen); sheet() } }, true) };
 
   // ---- chapters and the empty room ----
-  function sheet() { $('sheet').hidden = false; $('freplay').textContent = store.get('replay', true) ? 'On' : 'Off'; $('freplay').setAttribute('aria-pressed', store.get('replay', true)); takeList($('takes')); $('list').replaceChildren(...STORY.slice(0, seen + 2).map((q, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = i <= seen ? q.name : 'The rest of the story is still to come'; b.disabled = i > seen; b.onclick = () => { $('sheet').hidden = true; begin(i) }; li.append(b); if (q.scenes) { const ol = document.createElement('ol'), far = i < seen ? 99 : store.get('scmax', 0); q.scenes.forEach((z, k) => { const e = document.createElement('li'), y = document.createElement('button'); y.type = 'button'; y.textContent = k <= far ? z.name : 'Not yet'; y.disabled = k > far; y.onclick = () => { $('sheet').hidden = true; begin(i, true, k) }; e.append(y); ol.append(e) }); li.append(ol) } return li })) }
+  function sheet() { $('sheet').hidden = false; $('freplay').textContent = store.get('replay', true) ? 'On' : 'Off'; $('freplay').setAttribute('aria-pressed', store.get('replay', true)); takeList($('takes')); $('list').replaceChildren(...STORY.slice(0, Math.min(seen, OPEN - 1) + 2).map((q, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; const on = i <= seen && i < OPEN; b.textContent = on ? q.name : i < OPEN ? 'Finish the chapter before this one' : 'The rest of the story is still to come'; b.disabled = !on; b.onclick = () => { $('sheet').hidden = true; begin(i) }; li.append(b); if (q.scenes && on) { const ol = document.createElement('ol'), far = i < seen ? 99 : store.get(i ? 'scmax' + i : 'scmax', 0); q.scenes.forEach((z, k) => { const e = document.createElement('li'), y = document.createElement('button'); y.type = 'button'; y.textContent = k <= far ? z.name : 'Not yet'; y.disabled = k > far; y.onclick = () => { $('sheet').hidden = true; begin(i, true, k) }; e.append(y); ol.append(e) }); li.append(ol) } return li })) }
   $('book').onclick = () => { if (takeOn) { leaveTake() } sheet(); $('sheet').scrollTop = 0 }; $('shut').onclick = () => { $('sheet').hidden = true; if (mode === 'tale' && !after) begin(chap, false) }; $('free').onclick = () => { $('sheet').hidden = true; takeOn = null; beginFree() }; $('freplay').onclick = () => { store.set('replay', !store.get('replay', true)); sheet() };
   const THINGS = [['light', 'Light'], ['dancer', 'Dancer or guard'], ['roses', 'Roses or gunman'], ['hand', 'A partner'], ['desk', 'Desk'], ['bag', 'Something to throw'], ['civ', 'Bystander'], ['gate', 'Shutter']], SOLO = { hand: 1 };
   const CHOICES = [
@@ -351,7 +355,7 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     if (mode === 'run' && goal && goal.w === w && goal.a > 0) { goal.a -= dt / .55; o.ghost = { back: 1, mesh: w ? 'rob' : 'bal', sk: goal.sk, col: [...(w ? [.45, .20, .24] : [1, .84, .72]), .34 * Math.max(0, goal.a)], hi: null, hiC: [0, 0, 0] } }
     if (mode === 'pose' && peek) { const G = peek.ghost, N_ = v.now || v.P, far = Sim.KEYS.reduce((m, k) => Math.max(m, Math.hypot(G[k].x - N_[k].x, G[k].y - N_[k].y)), 0), side = Math.max(...G.ab.map((q, i) => Math.abs(q - N_.ab[i]))), show = (peek.edit || !S.h.ground || peek.danger) && (far > .05 || side > .08 || cmd.turn), hc = lim > .16 ? [1, .32, .25, 1] : w ? [.92, .33, .16, 1] : [1, .86, .55, 1];
       if (inHand()) { if (far > .10) { nowSk = nowSk || Stage.skeleton(N_, { world: w, air: !S.h.ground }); o.ghost = { back: 1, mesh: w ? 'rob' : 'bal', sk: nowSk, col: w ? [.45, .20, .24, .30] : [1, .84, .72, .34], hi: null, hiC: hc } } if (hot && hot !== 'spin') { o.hi = q => Stage.mask(q, hot); o.hiC = hc } }
-      else if (show) { const a = peek.danger ? .62 : .50; o.ghost = { mesh: w ? 'rob' : 'bal', sk: gsk, col: peek.danger ? [.95, .16, .22, a] : w ? [.93, .46, .28, a] : [1, .80, .62, a], hi: hot && hot !== 'spin' ? Stage.mask(gsk, hot) : null, hiC: hc } } else if (hot && hot !== 'spin') { o.hi = q => Stage.mask(q, hot); o.hiC = hc } }
+      else if (show) { const a = peek.danger ? .62 : .50; o.ghost = { mesh: w ? 'rob' : 'bal', sk: gsk, col: peek.danger ? [.95, .16, .22, a] : w ? [.93, .46, .28, a] : pale(w) ? [.86, .30, .48, a] : [1, .80, .62, a], hi: hot && hot !== 'spin' ? Stage.mask(gsk, hot) : null, hiC: hc } } else if (hot && hot !== 'spin') { o.hi = q => Stage.mask(q, hot); o.hiC = hc } }
     drawnG = o.ghost || null;
     if (flipT < 1) { const e = 1 - (1 - flipT) ** 2.4, R = e * Math.hypot(V.w, V.h) * 1.1, [fx, fy] = Draw.P2(flipAt.x, flipAt.y); Draw.scene(w ^ 1, v, { ...o, dt: 0, ghost: null }, [fx, fy, R, -1], true); Draw.scene(w, v, o, [fx, fy, R, 1], false); flipR = [fx, fy, R] } else Draw.scene(w, v, o, null, true);
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, V.w, V.h); if (!free && chap === 0 && mode === 'tale' && !film[2]) Draw.title(c, w, 1); marks(w, v); Draw.drawBits(c, w);
@@ -374,11 +378,12 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
     }
   }
   function overlay(w) {
-    const ink = w ? '#3b2230' : '#fff6e8', hot = peek.danger ? '#ff3b4e' : w ? '#d9482f' : '#ffd9a6', held = grab && grab.k !== 'look' ? grab.k : null;
+    const ink = pale(w) ? '#3b2230' : '#fff6e8', hot = peek.danger ? '#ff3b4e' : ['#ffd9a6', '#d9482f', '#ffd9a6', '#c23a63', '#d8ecff', '#ff8a5c'][Stage.rm(w)], held = grab && grab.k !== 'look' ? grab.k : null;
     if (peek.path.length > 1) { c.fillStyle = hot; peek.path.forEach((p, i) => { const [x, y] = Draw.P2(p.x, p.y); c.globalAlpha = .85 - i / peek.path.length * .55; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill() }); c.globalAlpha = 1 }
     let told = false; const tag = (s, x, y, bad) => { if (held) told = true; y = Math.max(y, V.h > V.w ? 222 : 96); c.font = '500 16px Jost,system-ui,sans-serif'; const w_ = c.measureText(s).width + 26; x = cl(x, w_ / 2 + 8, V.w - w_ / 2 - 8); c.fillStyle = bad ? 'rgba(178,24,46,.94)' : 'rgba(59,34,48,.86)'; c.beginPath(); c.roundRect(x - w_ / 2, y - 16, w_, 32, 16); c.fill(); c.fillStyle = '#fff3e2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y + 1); c.textBaseline = 'alphabetic' };
-    if (w === 1) { for (const i of peek.hits) { const m = S.marks[i]; if (m && m.who >= 0) { const [x, y] = Draw.P2(m.x, m.y + .52); tag((peek.names[i] ? peek.names[i] + ': h' : 'H') + 'e goes down', x, y) } } for (const [i, d, nm] of peek.cracks) { const q = S.who[i], P = q && Sim.whoPts(q); if (P) { const [x, y] = Draw.P2(P.hd.x, P.hd.y + .52); tag(d ? nm + (d > .8 ? ', hard' : '') : nm, x, y, !d) } } if (peek.struck) { const [x, y] = Draw.P2(peek.ghost.hd.x, peek.ghost.hd.y + .40); tag('He hits you here', x, y, true) }
+    if (w === 1) { for (const i of peek.hits) { const m = S.marks[i]; if (m && m.nap) { const [x, y] = Draw.P2(m.x, m.y + .72), q = S.who[m.who]; tag(Math.abs(peek.ghost.pel.x - q.x) > .62 && (peek.ghost.pel.x > q.x) !== (S.h.x > q.x) ? 'He sleeps on' : 'Goodnight', x, y) } else if (m && m.who >= 0) { const [x, y] = Draw.P2(m.x, m.y + .52); tag((peek.names[i] ? peek.names[i] + ': h' : 'H') + 'e goes down', x, y) } } for (const [i, d, nm] of peek.cracks) { const q = S.who[i], P = q && Sim.whoPts(q); if (P) { const [x, y] = Draw.P2(P.hd.x, P.hd.y + .52); tag(d ? nm + (d > .8 ? ', hard' : '') : nm, x, y, !d) } } if (peek.struck) { const [x, y] = Draw.P2(peek.ghost.hd.x, peek.ghost.hd.y + .40); tag('He hits you here', x, y, true) }
       for (const q of S.who) if (q.hitT < 0 && q.st === 'wind') { const P = Sim.whoPts(q), [x, y, k] = Draw.P2(...(q.kind === 'boot' ? [P.tN.x, P.tN.y] : [P.hN.x, P.hN.y])); c.strokeStyle = '#d3122e'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, (.13 + .03 * Math.sin(tm * 9)) * V.s * k, 0, 7); c.stroke() } }
+    if (peek.loud != null && (S.marks.some(m => m.via === 'soft' && !m.hit && m.g === S.g) || w === 1 && S.who.some(q => q.nap === 1 && q.hitT < 0 && Math.abs(q.x - peek.end.h.x) < 3.4 && (q.life == null || q.life === w)))) { const [x, y] = Draw.P2(peek.end.h.x, .42); tag(peek.woke ? 'Loud. He wakes up' : peek.loud >= .5 ? 'A loud landing' : 'A soft landing', x, y, peek.loud >= .5) }
     // quiet beads on her joints: bright on the side nearest you, hollow on the far side
     for (const m of S.marks) if (!m.hit && !(m.turn && !m.via) && m.g === S.g && !(m.bank && w !== 1)) { const [x, y] = Draw.P2(m.x, m.y); if (x > 14 && x < V.w - 14) continue; const R = x > V.w / 2, X = R ? V.w - 24 : 24, Y = cl(y, V.h * .2, V.h * .72), n = R ? 1 : -1, b = Math.sin(tm * 4) * 3 * n; c.strokeStyle = hot; c.lineWidth = 5; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(X - 6 * n + b, Y - 13); c.lineTo(X + 6 * n + b, Y); c.lineTo(X - 6 * n + b, Y + 13); c.stroke(); break }
     // where her weight will be: a ring on the floor under the hips she is about to have
@@ -406,5 +411,5 @@ const o = Sim.order(S, cmd); draft = o.D; peek = o.P; peek.edit = !!(cmd.hip || 
   function turnMark(x, y, ink, hot, n) { c.save(); c.translate(x, y); c.scale(1, .42); c.globalAlpha = n ? 1 : .75; c.strokeStyle = n ? hot : ink; c.lineWidth = n ? 5 : 3; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 30, .3, Math.PI - .3); c.stroke(); for (const s of n ? [Math.sign(n)] : [1, -1]) { const a = s > 0 ? .3 : Math.PI - .3, X = Math.cos(a) * 30, Y = Math.sin(a) * 30; c.beginPath(); c.moveTo(X - 9 * s, Y - 4); c.lineTo(X + 2 * s, Y - 6); c.lineTo(X + 3 * s, Y + 16); c.stroke() } c.restore(); c.globalAlpha = 1 }
   window.__style = { get s() { return { mode, shown, S, peek, cmd, film: film.length, V, chap, hist: hist.length, spot: k => at(k).slice(0, 2), cam, shot: dt => drawTale(dt), seen: (() => { const G = peek && peek.ghost, g = drawnG && !drawnG.back; return { ghost: !!g, back: !!(drawnG && drawnG.back), off: live && G ? Math.max(live[34] === (G.dir || 1) ? 0 : 9, ...Sim.KEYS.map((k, i) => Math.hypot(live[7 + i * 2] - G[k].x, live[8 + i * 2] - G[k].y))) : 9 } })() } }, begin, beginFree, plan, watch, tape, get film() { return film }, get reel() { return reel }, get rep() { return rep }, lite(v) { lite = v } };
   setup({ ...Sim.take(1), world: 0 });
-  Draw.load(v => $('load').style.setProperty('--p', v), SKIN, SKIN_FACES).then(() => { Stage.ready = true; $('load').remove(); Stage.cv.id = 'gl'; document.body.prepend(Stage.cv); size(); requestAnimationFrame(frame); begin(Math.min(store.get('at', 0), STORY.length - 1), true, store.get('sc', 0)) }).catch(() => { $('say').textContent = 'Her picture did not load. Close this and open it again.'; $('say').classList.add('on') });
+  Draw.load(v => $('load').style.setProperty('--p', v), SKIN, SKIN_FACES).then(() => { Stage.ready = true; $('load').remove(); Stage.cv.id = 'gl'; document.body.prepend(Stage.cv); size(); requestAnimationFrame(frame); begin(Math.min(store.get('at', 0), OPEN - 1), true, store.get('sc', 0)) }).catch(() => { $('say').textContent = 'Her picture did not load. Close this and open it again.'; $('say').classList.add('on') });
 }
